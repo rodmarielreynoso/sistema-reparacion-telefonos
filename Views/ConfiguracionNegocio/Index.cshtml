@@ -1,0 +1,76 @@
+@model sistema_reparacion_telefonos.Models.ConfiguracionNegocio
+
+@{
+    ViewData["Title"] = "Configuración del negocio";
+}
+
+<div class="container mt-4">
+    <h1>Configuración del negocio</h1>
+    <p class="text-muted">Estos datos se usarán en los documentos del sistema.</p>
+
+    @if (TempData["MensajeConfiguracion"] is string mensaje)
+    {
+        <div class="alert alert-success" role="status">@mensaje</div>
+    }
+
+    <form asp-action="Index" method="post" enctype="multipart/form-data" class="row g-3">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="LogotipoUrl" />
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="col-md-6">
+            <label asp-for="Nombre" class="form-label">Nombre del negocio</label>
+            <input asp-for="Nombre" class="form-control" />
+            <span asp-validation-for="Nombre" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Rnc" class="form-label">RNC (si corresponde)</label>
+            <input asp-for="Rnc" class="form-control" />
+            <span asp-validation-for="Rnc" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Direccion" class="form-label"></label>
+            <input asp-for="Direccion" class="form-control" />
+            <span asp-validation-for="Direccion" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Telefono" class="form-label"></label>
+            <input asp-for="Telefono" class="form-control" />
+            <span asp-validation-for="Telefono" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Correo" class="form-label"></label>
+            <input asp-for="Correo" type="email" class="form-control" />
+            <span asp-validation-for="Correo" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="PrefijoFactura" class="form-label"></label>
+            <input asp-for="PrefijoFactura" class="form-control" />
+            <span asp-validation-for="PrefijoFactura" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="PorcentajeImpuesto" class="form-label">Impuesto (%)</label>
+            <input asp-for="PorcentajeImpuesto" type="number" min="0" max="100" step="0.01" class="form-control" />
+            <span asp-validation-for="PorcentajeImpuesto" class="text-danger"></span>
+            <small class="text-muted">Permanece en 0 hasta configurar la tasa aplicable.</small>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="CodigoMoneda" class="form-label">Código de moneda</label>
+            <input asp-for="CodigoMoneda" class="form-control" maxlength="10" />
+            <span asp-validation-for="CodigoMoneda" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label for="logotipo" class="form-label">Logotipo</label>
+            <input id="logotipo" name="logotipo" type="file" accept=".png,.jpg,.jpeg,.webp" class="form-control" />
+            <span asp-validation-for="LogotipoUrl" class="text-danger"></span>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.LogotipoUrl))
+        {
+            <div class="col-12">
+                <img src="@Model.LogotipoUrl" alt="Logotipo del negocio" style="max-height:100px;max-width:250px" />
+            </div>
+        }
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">Guardar configuración</button>
+        </div>
+    </form>
+</div>

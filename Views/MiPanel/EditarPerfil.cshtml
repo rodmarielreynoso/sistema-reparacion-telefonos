@@ -1,0 +1,67 @@
+@model sistema_reparacion_telefonos.Models.EditarPerfilClienteViewModel
+
+@{
+    ViewData["Title"] = "Editar mi perfil";
+}
+
+<div class="container mt-4">
+    <h1>Editar mi perfil</h1>
+    <p class="text-muted">Actualiza tu información de contacto y foto de perfil.</p>
+    <hr />
+
+    <div class="row">
+        <div class="col-md-7 col-lg-6">
+            <form asp-action="EditarPerfil"
+                  method="post"
+                  enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.FotoPerfilUrl))
+                {
+                    <div class="mb-3">
+                        <img src="@Model.FotoPerfilUrl"
+                             alt="Foto de perfil actual"
+                             class="rounded-circle"
+                             style="width: 120px; height: 120px; object-fit: cover;" />
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="Nombre" class="form-label">Nombre</label>
+                    <input asp-for="Nombre" class="form-control" />
+                    <span asp-validation-for="Nombre" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Telefono" class="form-label">Teléfono</label>
+                    <input asp-for="Telefono" class="form-control" />
+                    <span asp-validation-for="Telefono" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Direccion" class="form-label">Dirección</label>
+                    <input asp-for="Direccion" class="form-control" />
+                    <span asp-validation-for="Direccion" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label for="fotoPerfil" class="form-label">Foto de perfil</label>
+                    <input id="fotoPerfil"
+                           name="fotoPerfil"
+                           type="file"
+                           class="form-control"
+                           accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" />
+                    <span asp-validation-for="FotoPerfilUrl" class="text-danger"></span>
+                    <div class="form-text">PNG, JPG o WebP; máximo 2 MB.</div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

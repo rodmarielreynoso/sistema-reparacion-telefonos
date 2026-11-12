@@ -1,0 +1,109 @@
+@model sistema_reparacion_telefonos.Models.GenerarFacturaViewModel
+
+@{
+    var configuracion = (sistema_reparacion_telefonos.Models.ConfiguracionNegocio)ViewBag.Configuracion;
+    ViewData["Title"] = "Vista previa de factura";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <h1>Vista previa de factura</h1>
+            <p class="text-muted">Revísala antes de emitirla; una factura emitida conserva sus datos y montos.</p>
+        </div>
+        <img src="@(configuracion.LogotipoUrl ?? "/images/logo-negocio.png")"
+             alt="Logotipo del negocio" style="max-height:80px;max-width:180px" />
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-7">
+                    <h2 class="h4">@configuracion.Nombre</h2>
+                    <div>@configuracion.Direccion</div>
+                    <div>@configuracion.Telefono · @configuracion.Correo</div>
+                    @if (!string.IsNullOrWhiteSpace(configuracion.Rnc))
+                    {
+                        <div>RNC: @configuracion.Rnc</div>
+                    }
+                </div>
+                <div class="col-md-5 text-md-end">
+                    <strong>FACTURA PROFORMA</strong>
+                    <div>Reparación: @Model.CodigoSeguimiento</div>
+                    <div>Fecha: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</div>
+                </div>
+            </div>
+            <hr />
+            <h3 class="h5">Cliente y equipo</h3>
+            <div>@Model.NombreCliente — @Model.TelefonoCliente — @Model.CorreoCliente</div>
+            <div>@Model.DireccionCliente</div>
+            <div>@Model.MarcaDispositivo @Model.ModeloDispositivo</div>
+            <p class="mt-2">@Model.DescripcionReparacion</p>
+
+            <div class="table-responsive mt-3">
+                <table class="table">
+                    <thead><tr><th>Descripción</th><th class="text-end">Cant.</th><th class="text-end">Precio</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                        @foreach (var detalle in Model.Detalles)
+                        {
+                            <tr>
+                                <td>@detalle.Descripcion</td>
+                                <td class="text-end">@detalle.Cantidad</td>
+                                <td class="text-end">@Model.CodigoMoneda @detalle.PrecioUnitario.ToString("N2")</td>
+                                <td class="text-end">@Model.CodigoMoneda @detalle.Total.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="ms-auto" style="max-width:360px">
+                <div class="d-flex justify-content-between"><span>Subtotal</span><strong id="subtotal" data-amount="@Model.Subtotal">@Model.CodigoMoneda @Model.Subtotal.ToString("N2")</strong></div>
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <label asp-for="Descuento" class="form-label mb-0">Descuento</label>
+                    <span>@Model.CodigoMoneda</span>
+                    <input form="emitirFactura" asp-for="Descuento" type="number" min="0"
+                           max="@Model.Subtotal" step="0.01" class="form-control" style="max-width:150px" id="descuento" />
+                </div>
+                <div class="d-flex justify-content-between"><span>Impuesto (@Model.TasaImpuesto.ToString("N2")%)</span><strong id="impuesto" data-rate="@Model.TasaImpuesto">@Model.CodigoMoneda @Model.Impuesto.ToString("N2")</strong></div>
+                <hr />
+                <div class="d-flex justify-content-between fs-5"><span>Total</span><strong id="total" data-paid="@Model.MontoPagado" data-currency="@Model.CodigoMoneda">@Model.CodigoMoneda @Model.Total.ToString("N2")</strong></div>
+                <div class="d-flex justify-content-between"><span>Pagado</span><strong>@Model.CodigoMoneda @Model.MontoPagado.ToString("N2")</strong></div>
+                <div class="d-flex justify-content-between"><span>Saldo aproximado</span><strong id="saldo">@Model.CodigoMoneda @Model.SaldoPendiente.ToString("N2")</strong></div>
+            </div>
+
+            @section Scripts {
+                <script>
+                    const descuentoInput = document.getElementById("descuento");
+                    const subtotalElement = document.getElementById("subtotal");
+                    const impuestoElement = document.getElementById("impuesto");
+                    const totalElement = document.getElementById("total");
+                    const saldoElement = document.getElementById("saldo");
+
+                    function actualizarTotales() {
+                        const subtotal = Number(subtotalElement.dataset.amount);
+                        const tasa = Number(impuestoElement.dataset.rate);
+                        const descuento = Math.min(Math.max(Number(descuentoInput.value) || 0, 0), subtotal);
+                        const impuesto = Math.round((subtotal - descuento) * tasa) / 100;
+                        const total = subtotal - descuento + impuesto;
+                        const pagado = Number(totalElement.dataset.paid);
+                        const moneda = totalElement.dataset.currency;
+                        const formato = valor => `${moneda} ${valor.toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                        impuestoElement.textContent = formato(impuesto);
+                        totalElement.textContent = formato(total);
+                        saldoElement.textContent = formato(Math.max(total - pagado, 0));
+                    }
+
+                    descuentoInput.addEventListener("input", actualizarTotales);
+                </script>
+            }
+            <div asp-validation-summary="All" class="text-danger mt-3"></div>
+        </div>
+    </div>
+
+    <form id="emitirFactura" asp-action="Generar" method="post">
+        <input type="hidden" asp-for="ReparacionId" />
+        <button type="submit" class="btn btn-primary">Emitir y guardar factura</button>
+        <a asp-controller="Reparaciones" asp-action="Details" asp-route-id="@Model.ReparacionId"
+           class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+</div>

@@ -64,6 +64,23 @@ namespace sistema_reparacion_telefonos.Services
                         $"No se pudo asignar el rol Tecnico: {errores}");
                 }
             }
+
+            if (await userManager.IsInRoleAsync(usuario, "Administrador"))
+            {
+                var resultadoRol = await userManager.RemoveFromRoleAsync(
+                    usuario,
+                    "Administrador");
+
+                if (!resultadoRol.Succeeded)
+                {
+                    var errores = string.Join(
+                        "; ",
+                        resultadoRol.Errors.Select(e => e.Description));
+
+                    throw new InvalidOperationException(
+                        $"No se pudo separar el rol Administrador del técnico inicial: {errores}");
+                }
+            }
         }
     }
 }

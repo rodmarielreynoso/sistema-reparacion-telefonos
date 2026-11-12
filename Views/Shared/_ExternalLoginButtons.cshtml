@@ -1,0 +1,33 @@
+@model IReadOnlyList<string>
+
+<div class="external-login-options mt-4">
+    <div class="external-login-divider">
+        <span>O continúa con</span>
+    </div>
+
+    @if (Model.Contains("Google"))
+    {
+        <form asp-controller="Account" asp-action="ExternalLogin" method="post">
+            <input type="hidden" name="provider" value="Google" />
+            <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+            <button type="submit"
+                    class="btn external-login-btn external-login-google w-100 mb-2">
+                Continuar con Google
+            </button>
+        </form>
+    }
+    else
+    {
+        <button type="button"
+                class="btn external-login-btn external-login-unavailable w-100 mb-2"
+                disabled
+                title="Falta configurar las credenciales de Google">
+            Continuar con Google
+            <span class="external-login-status">Próximamente</span>
+        </button>
+    }
+
+    <p class="text-muted text-center small mb-0">
+        El inicio con Google se habilitará al configurar sus credenciales en el servidor.
+    </p>
+</div>

@@ -6,9 +6,12 @@
 
 <h1>Clientes</h1>
 
-<p>
-    <a asp-action="Create" class="btn btn-primary">Nuevo Cliente</a>
-</p>
+@if (User.IsInRole("Administrador"))
+{
+    <p>
+        <a asp-action="Create" class="btn btn-primary">Nuevo Cliente</a>
+    </p>
+}
 
 <table class="table table-bordered table-striped">
     <thead>
@@ -17,6 +20,11 @@
             <th>Teléfono</th>
             <th>Correo</th>
             <th>Dirección</th>
+            @if (User.IsInRole("Administrador"))
+            {
+                <th>Técnico predeterminado</th>
+            }
+            <th>Acciones</th>
         </tr>
     </thead>
 <tbody>
@@ -27,6 +35,10 @@
             <td>@cliente.Telefono</td>
             <td>@cliente.Correo</td>
             <td>@cliente.Direccion</td>
+            @if (User.IsInRole("Administrador"))
+            {
+                <td>@(cliente.TecnicoResponsable?.Email ?? "Sin asignar")</td>
+            }
             <td>
                 <a asp-action="Edit" asp-route-id="@cliente.Id" class="btn btn-warning btn-sm">
                     Editar

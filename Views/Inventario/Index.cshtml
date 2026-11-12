@@ -1,0 +1,175 @@
+@model IEnumerable<sistema_reparacion_telefonos.Models.Repuesto>
+
+@{
+    ViewData["Title"] = "Inventario";
+    var reportes = (IEnumerable<sistema_reparacion_telefonos.Models.MovimientoInventario>)ViewBag.Reportes;
+    var tecnicos = (IDictionary<string, string>)ViewBag.Tecnicos;
+}
+
+<div class="inventory-page">
+    <header class="inventory-hero">
+        <div>
+            <span class="inventory-eyebrow">CONTROL DEL TALLER</span>
+            <h1>Inventario de repuestos</h1>
+            <p>Controla existencias y revisa las piezas utilizadas en cada reparación.</p>
+        </div>
+        <a asp-action="Crear" class="inventory-primary-button">
+            <i class="fas fa-plus"></i> Agregar repuesto
+        </a>
+    </header>
+
+    @if (TempData["MensajeInventario"] is string mensaje)
+    {
+        <div class="alert alert-success inventory-alert" role="status">@mensaje</div>
+    }
+
+    <section class="inventory-card">
+        <div class="inventory-card-heading">
+            <div class="inventory-card-icon"><i class="fas fa-boxes-stacked"></i></div>
+            <div>
+                <h2>Existencias</h2>
+                <p>Los productos con stock bajo aparecen destacados.</p>
+            </div>
+        </div>
+        @if (!Model.Any())
+        {
+            <div class="inventory-empty">
+                <i class="fas fa-box-open"></i>
+                <h3>El inventario está vacío</h3>
+                <p>Agrega un repuesto para comenzar a controlar las existencias.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>Repuesto</th>
+                            <th>Existencia</th>
+                            <th>Stock mínimo</th>
+                            <th>Precio</th>
+                            <th>Estado</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var repuesto in Model)
+                        {
+                            var stockBajo = repuesto.CantidadDisponible <= repuesto.StockMinimo;
+                            <tr>
+                                <td>
+                                    <strong>@repuesto.Nombre</strong>
+                                    <span class="inventory-product-code">@repuesto.Codigo</span>
+                                    @if (!string.IsNullOrWhiteSpace(repuesto.Descripcion))
+                                    {
+                                        <span class="inventory-product-description">@repuesto.Descripcion</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="inventory-stock @(stockBajo ? "inventory-stock-low" : "inventory-stock-ok")">
+                                        <i class="fas @(stockBajo ? "fa-triangle-exclamation" : "fa-check")"></i>
+                                        @repuesto.CantidadDisponible
+                                    </span>
+                                </td>
+                                <td>@repuesto.StockMinimo</td>
+                                <td class="inventory-price">@repuesto.PrecioVenta.ToString("N2")</td>
+                                <td>
+                                    <span class="inventory-status @(repuesto.Activo ? "inventory-status-active" : "inventory-status-inactive")">
+                                        @(repuesto.Activo ? "Activo" : "Inactivo")
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="inventory-actions">
+                                        <a asp-action="Editar"
+                                           asp-route-id="@repuesto.Id"
+                                           class="btn btn-sm btn-outline-secondary">
+                                            <i class="fas fa-pen"></i> Editar
+                                        </a>
+                                        <a asp-action="AgregarStock"
+                                           asp-route-id="@repuesto.Id"
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-plus"></i> Entrada
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="inventory-card">
+        <div class="inventory-card-heading">
+            <div class="inventory-card-icon inventory-card-icon-green"><i class="fas fa-screwdriver-wrench"></i></div>
+            <div>
+                <h2>Consumos reportados</h2>
+                <p>Últimas piezas que los técnicos registraron en reparaciones.</p>
+            </div>
+        </div>
+        @if (!reportes.Any())
+        {
+            <div class="inventory-empty inventory-empty-compact">
+                <i class="fas fa-clipboard-check"></i>
+                <h3>Sin reportes todavía</h3>
+                <p>Los reportes de consumo aparecerán aquí.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Repuesto</th>
+                            <th>Cantidad</th>
+                            <th>Reparación / cliente</th>
+                            <th>Reportado por</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var reporte in reportes)
+                        {
+                            <tr>
+                                <td>@reporte.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td><strong>@(reporte.Repuesto?.Nombre ?? "Repuesto")</strong></td>
+                                <td><span class="inventory-quantity">−@reporte.Cantidad</span></td>
+                                <td>
+                                    @if (reporte.Reparacion != null)
+                                    {
+                                        <span class="inventory-repair-code">@reporte.Reparacion.CodigoSeguimiento</span>
+                                        <span class="inventory-product-description">
+                                            @(reporte.Reparacion.Dispositivo?.Cliente?.Nombre ?? "Sin cliente")
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    @(reporte.TecnicoUserId != null &&
+                                        tecnicos.TryGetValue(reporte.TecnicoUserId, out var correo)
+                                            ? correo
+                                            : "Usuario no disponible")
+                                </td>
+                                <td>
+                                    @if (reporte.Reparacion != null)
+                                    {
+                                        <a asp-controller="Reparaciones"
+                                           asp-action="Details"
+                                           asp-route-id="@reporte.ReparacionId"
+                                           class="inventory-icon-link"
+                                           aria-label="Ver reparación">
+                                            <i class="fas fa-arrow-up-right-from-square"></i>
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

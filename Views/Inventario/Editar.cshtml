@@ -1,0 +1,90 @@
+@model sistema_reparacion_telefonos.Models.EditarRepuestoViewModel
+
+@{
+    ViewData["Title"] = "Editar repuesto";
+}
+
+<div class="inventory-page inventory-form-page">
+    <header class="inventory-hero">
+        <div>
+            <span class="inventory-eyebrow">CATÁLOGO DEL TALLER</span>
+            <h1>Editar repuesto</h1>
+            <p>Actualiza los datos del producto y corrige su existencia física.</p>
+        </div>
+        <a asp-action="Index" class="inventory-secondary-button">
+            <i class="fas fa-arrow-left"></i> Volver al inventario
+        </a>
+    </header>
+
+    <div class="inventory-form-card">
+        <div class="inventory-current-stock">
+            <span class="inventory-card-icon"><i class="fas fa-box"></i></span>
+            <span>
+                <small>Existencia actual</small>
+                <strong>@Model.CantidadDisponible unidades</strong>
+            </span>
+            <a asp-action="AgregarStock"
+               asp-route-id="@Model.Id"
+               class="btn btn-sm btn-outline-primary ms-auto">
+                Registrar entrada
+            </a>
+        </div>
+
+        <form asp-action="Editar" asp-route-id="@Model.Id" method="post">
+            <input asp-for="Id" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="inventory-form-grid">
+                <div class="mb-3">
+                    <label asp-for="Codigo" class="form-label">Código</label>
+                    <input asp-for="Codigo" class="form-control" />
+                    <span asp-validation-for="Codigo" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Nombre" class="form-label">Nombre</label>
+                    <input asp-for="Nombre" class="form-control" />
+                    <span asp-validation-for="Nombre" class="text-danger"></span>
+                </div>
+                <div class="mb-3 inventory-form-full">
+                    <label asp-for="Descripcion" class="form-label">Descripción</label>
+                    <textarea asp-for="Descripcion" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Descripcion" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="PrecioCompra" class="form-label">Precio de compra</label>
+                    <input asp-for="PrecioCompra" type="number" step="0.01" min="0" class="form-control" />
+                    <span asp-validation-for="PrecioCompra" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="PrecioVenta" class="form-label">Precio aplicado a la reparación</label>
+                    <input asp-for="PrecioVenta" type="number" step="0.01" min="0" class="form-control" />
+                    <span asp-validation-for="PrecioVenta" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="StockMinimo" class="form-label">Aviso de stock mínimo</label>
+                    <input asp-for="StockMinimo" type="number" min="0" class="form-control" />
+                    <span asp-validation-for="StockMinimo" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="CantidadDisponible" class="form-label">Existencia actual</label>
+                    <input asp-for="CantidadDisponible" type="number" min="0" class="form-control" />
+                    <span asp-validation-for="CantidadDisponible" class="text-danger"></span>
+                    <div class="form-text">Los cambios de cantidad quedan registrados en el inventario.</div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Activo" class="form-label">Estado del producto</label>
+                    <select asp-for="Activo" class="form-select">
+                        <option value="true">Activo</option>
+                        <option value="false">Inactivo</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="inventory-form-actions">
+                <button type="submit" class="inventory-primary-button">
+                    <i class="fas fa-check"></i> Guardar cambios
+                </button>
+                <a asp-action="Index" class="inventory-secondary-button">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

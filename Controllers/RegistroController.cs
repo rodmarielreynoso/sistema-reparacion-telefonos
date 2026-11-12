@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using sistema_reparacion_telefonos.Data;
@@ -6,22 +8,27 @@ using System.ComponentModel.DataAnnotations;
 
 namespace sistema_reparacion_telefonos.Controllers
 {
+    [AllowAnonymous]
     public class RegistroController : Controller
     {
         private readonly UserManager<IdentityUser> _userManager;
         private readonly ApplicationDbContext _context;
+        private readonly IAuthenticationSchemeProvider _schemeProvider;
 
         public RegistroController(
             UserManager<IdentityUser> userManager,
-            ApplicationDbContext context)
+            ApplicationDbContext context,
+            IAuthenticationSchemeProvider schemeProvider)
         {
             _userManager = userManager;
             _context = context;
+            _schemeProvider = schemeProvider;
         }
 
         [HttpGet]
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
+            await SetExternalProvidersAsync();
             return View(new RegistroViewModel());
         }
 
@@ -30,7 +37,10 @@ namespace sistema_reparacion_telefonos.Controllers
         public async Task<IActionResult> Index(RegistroViewModel model)
         {
             if (!ModelState.IsValid)
+            {
+                await SetExternalProvidersAsync();
                 return View(model);
+            }
 
             var correo = model.Correo.Trim();
 
@@ -43,6 +53,7 @@ namespace sistema_reparacion_telefonos.Controllers
                     nameof(model.Correo),
                     "Este correo ya está registrado.");
 
+                await SetExternalProvidersAsync();
                 return View(model);
             }
 
@@ -67,6 +78,7 @@ namespace sistema_reparacion_telefonos.Controllers
                         error.Description);
                 }
 
+                await SetExternalProvidersAsync();
                 return View(model);
             }
 
@@ -83,6 +95,7 @@ namespace sistema_reparacion_telefonos.Controllers
                     string.Empty,
                     "No se pudo completar el registro. Inténtalo nuevamente.");
 
+                await SetExternalProvidersAsync();
                 return View(model);
             }
 
@@ -109,6 +122,7 @@ namespace sistema_reparacion_telefonos.Controllers
                     string.Empty,
                     "No se pudo guardar el cliente. Verifica los datos e inténtalo nuevamente.");
 
+                await SetExternalProvidersAsync();
                 return View(model);
             }
 
@@ -116,6 +130,15 @@ namespace sistema_reparacion_telefonos.Controllers
                 "Tu cuenta fue creada correctamente. Ya puedes iniciar sesión.";
 
             return RedirectToAction("Login", "Account");
+        }
+
+        private async Task SetExternalProvidersAsync()
+        {
+            var schemes = await _schemeProvider.GetAllSchemesAsync();
+            ViewBag.ExternalProviders = schemes
+                .Where(scheme => scheme.Name is "Google" or "Apple")
+                .Select(scheme => scheme.Name)
+                .ToArray();
         }
     }
 

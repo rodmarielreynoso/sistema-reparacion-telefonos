@@ -1,37 +1,54 @@
-@model sistema_reparacion_telefonos.Models.Cliente
+@model sistema_reparacion_telefonos.Models.ClienteDetallesViewModel
 
 @{
-    ViewData["Title"] = "Detalles del Cliente";
+    ViewData["Title"] = $"Cliente {Model.Cliente.Nombre}";
 }
 
-<h1>Detalles del Cliente</h1>
+<div class="container mt-4">
+    <h1>Detalles del cliente</h1>
+    <dl class="row">
+        <dt class="col-sm-3">Nombre</dt>
+        <dd class="col-sm-9">@Model.Cliente.Nombre</dd>
+        <dt class="col-sm-3">Teléfono</dt>
+        <dd class="col-sm-9">@Model.Cliente.Telefono</dd>
+        <dt class="col-sm-3">Correo</dt>
+        <dd class="col-sm-9">@Model.Cliente.Correo</dd>
+        <dt class="col-sm-3">Dirección</dt>
+        <dd class="col-sm-9">@Model.Cliente.Direccion</dd>
+        @if (User.IsInRole("Administrador"))
+        {
+            <dt class="col-sm-3">Técnico predeterminado</dt>
+            <dd class="col-sm-9">@(Model.Cliente.TecnicoResponsable?.Email ?? "Sin asignar")</dd>
+        }
+    </dl>
+    <a asp-action="Edit" asp-route-id="@Model.Cliente.Id" class="btn btn-warning">Editar</a>
+    <a asp-action="Index" class="btn btn-secondary">Volver a clientes</a>
 
-<hr />
-
-<div class="row">
-    <div class="col-md-6">
-
-        <dl class="row">
-            <dt class="col-sm-4">Nombre</dt>
-            <dd class="col-sm-8">@Model.Nombre</dd>
-
-            <dt class="col-sm-4">Teléfono</dt>
-            <dd class="col-sm-8">@Model.Telefono</dd>
-
-            <dt class="col-sm-4">Correo</dt>
-            <dd class="col-sm-8">@Model.Correo</dd>
-
-            <dt class="col-sm-4">Dirección</dt>
-            <dd class="col-sm-8">@Model.Direccion</dd>
-        </dl>
-
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
-            Editar
-        </a>
-
-        <a asp-action="Index" class="btn btn-secondary">
-            Volver
-        </a>
-
-    </div>
+    <section class="mt-4">
+        <h2 class="h4">Recibos</h2>
+        @if (Model.Recibos.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead><tr><th>Número</th><th>Fecha</th><th>Forma de pago</th><th>Monto</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var recibo in Model.Recibos)
+                        {
+                            <tr>
+                                <td>@recibo.NumeroRecibo</td>
+                                <td>@recibo.FechaEmision.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@recibo.FormaPago</td>
+                                <td>@recibo.CodigoMoneda @recibo.Monto.ToString("N2")</td>
+                                <td><a asp-controller="Recibos" asp-action="Detalles" asp-route-id="@recibo.Id" class="btn btn-sm btn-outline-primary">Ver recibo</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">Este cliente todavía no tiene recibos.</p>
+        }
+    </section>
 </div>

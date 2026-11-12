@@ -12,7 +12,7 @@ namespace sistema_reparacion_telefonos.Services
             var roleManager = scope.ServiceProvider
                 .GetRequiredService<RoleManager<IdentityRole>>();
 
-            string[] roles = { "Tecnico", "Cliente" };
+            string[] roles = { "Administrador", "Tecnico", "Cliente" };
 
             foreach (string role in roles)
             {

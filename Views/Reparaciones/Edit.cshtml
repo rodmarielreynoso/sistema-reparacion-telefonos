@@ -9,7 +9,6 @@ ViewData["Title"] = "Editar reparación";
     <p>Modifica la información de la reparación seleccionada.</p>
     <hr />
 
-```
 <div class="row">
     <div class="col-md-7">
         <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
@@ -35,6 +34,23 @@ ViewData["Title"] = "Editar reparación";
 
                 <span asp-validation-for="DispositivoId" class="text-danger"></span>
             </div>
+
+            @if (User.IsInRole("Administrador"))
+            {
+                <div class="mb-3">
+                    <label asp-for="TecnicoResponsableId" class="form-label">
+                        Técnico responsable
+                    </label>
+                    <select asp-for="TecnicoResponsableId" class="form-select">
+                        <option value="">Sin asignar</option>
+                        @foreach (var tecnico in ViewBag.Tecnicos)
+                        {
+                            <option value="@tecnico.Id">@tecnico.Email</option>
+                        }
+                    </select>
+                    <span asp-validation-for="TecnicoResponsableId" class="text-danger"></span>
+                </div>
+            }
 
             <div class="mb-3">
                 <label asp-for="Problema" class="form-label">
@@ -69,7 +85,6 @@ ViewData["Title"] = "Editar reparación";
                     <option value="Recibido">Recibido</option>
                     <option value="En reparación">En reparación</option>
                     <option value="Reparado">Reparado</option>
-                    <option value="Entregado">Entregado</option>
                 </select>
             </div>
 
@@ -82,15 +97,6 @@ ViewData["Title"] = "Editar reparación";
                        value="@Model.FechaIngreso.ToString("yyyy-MM-ddTHH:mm")" />
             </div>
 
-            <div class="mb-3">
-                <label asp-for="FechaEntrega" class="form-label">
-                    Fecha de entrega
-                </label>
-                <input asp-for="FechaEntrega" type="datetime-local"
-                       class="form-control"
-                       value="@Model.FechaEntrega?.ToString("yyyy-MM-ddTHH:mm")" />
-            </div>
-
             <button type="submit" class="btn btn-primary">
                 Guardar cambios
             </button>
@@ -101,6 +107,5 @@ ViewData["Title"] = "Editar reparación";
         </form>
     </div>
 </div>
-```
 
 </div>

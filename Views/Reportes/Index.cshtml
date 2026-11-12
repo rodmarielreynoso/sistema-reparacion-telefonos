@@ -1,0 +1,95 @@
+@model sistema_reparacion_telefonos.Models.ReporteAdministrativoViewModel
+
+@{
+    ViewData["Title"] = "Reportes";
+}
+
+<div class="container mt-4">
+    <h1>Reportes administrativos</h1>
+    <p class="text-muted">Consulta ingresos, saldos y reparaciones.</p>
+
+    <form method="get" class="row g-3 align-items-end mb-4">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <div class="col-sm-4 col-md-3">
+            <label asp-for="Desde" class="form-label">Desde</label>
+            <input name="desde" type="date" value="@Model.Desde.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-sm-4 col-md-3">
+            <label asp-for="Hasta" class="form-label">Hasta</label>
+            <input name="hasta" type="date" value="@Model.Hasta.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-sm-4 col-md-3">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a asp-action="ExportarPagos"
+               asp-route-desde="@Model.Desde.ToString("yyyy-MM-dd")"
+               asp-route-hasta="@Model.Hasta.ToString("yyyy-MM-dd")"
+               class="btn btn-outline-success">Exportar pagos CSV</a>
+        </div>
+    </form>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Pagos recibidos en el período</div>
+                <strong class="fs-4">@Model.IngresosPeriodo.ToString("N2")</strong>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Saldos pendientes</div>
+                <strong class="fs-4">@Model.SaldosPendientes.ToString("N2")</strong>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Reparaciones pendientes</div>
+                <strong class="fs-4">@Model.ReparacionesPendientes</strong>
+            </div></div>
+        </div>
+    </div>
+
+    <h2 class="h4">Ingresos por día</h2>
+    @if (!Model.IngresosDiarios.Any())
+    {
+        <p class="text-muted">No hay pagos en el período seleccionado.</p>
+    }
+    else
+    {
+        <div class="table-responsive mb-4">
+            <table class="table table-striped">
+                <thead><tr><th>Fecha</th><th>Cantidad de pagos</th><th class="text-end">Total</th></tr></thead>
+                <tbody>
+                    @foreach (var ingreso in Model.IngresosDiarios)
+                    {
+                        <tr>
+                            <td>@ingreso.Fecha.ToString("dd/MM/yyyy")</td>
+                            <td>@ingreso.CantidadPagos</td>
+                            <td class="text-end">@ingreso.Total.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <h2 class="h4">Reparaciones por técnico asignado</h2>
+    @if (!Model.PorTecnico.Any())
+    {
+        <p class="text-muted">No hay reparaciones asignadas.</p>
+    }
+    else
+    {
+        <div class="table-responsive mb-4">
+            <table class="table table-striped">
+                <thead><tr><th>Técnico</th><th>Reparaciones</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.PorTecnico)
+                    {
+                        <tr><td>@item.TecnicoCorreo</td><td>@item.TotalReparaciones</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+</div>

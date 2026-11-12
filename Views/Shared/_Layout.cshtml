@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>@ViewData["Title"] - Reparación de Teléfonos</title>
+    <title>@ViewData["Title"] - R&amp;H Reparaciones</title>
 
     <link rel="stylesheet"
           href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
@@ -34,13 +34,13 @@
                asp-controller="Home"
                asp-action="Index">
 
-                <div class="brand-icon">
-                    <i class="fas fa-mobile-screen-button"></i>
+                <div class="brand-icon brand-logo">
+                    <img src="~/images/r-h-reparaciones.png" alt="R&H Reparaciones" />
                 </div>
 
                 <div class="brand-info">
-                    <span class="brand-title">Reparación de</span>
-                    <span class="brand-title">Teléfonos</span>
+                    <span class="brand-title">R&amp;H</span>
+                    <span class="brand-title">Reparaciones</span>
                     <span class="brand-subtitle">Sistema de gestión</span>
                 </div>
 
@@ -63,7 +63,7 @@
             </div>
 
             <!-- GESTIÓN DEL TALLER -->
-            @if (User.IsInRole("Tecnico"))
+            @if (User.IsInRole("Administrador") || User.IsInRole("Tecnico"))
             {
                 <div class="sidebar-section">
 
@@ -96,36 +96,95 @@
 
                     </a>
 
+                    <a class="sidebar-link"
+                       asp-controller="Pagos"
+                       asp-action="Index">
+
+                        <i class="fas fa-money-bill-wave"></i>
+                        <span>Pagos</span>
+
+                    </a>
+
+                    <a class="sidebar-link"
+                       asp-controller="Tecnicos"
+                       asp-action="Index">
+                        <i class="fas fa-user-gear"></i>
+                        <span>Técnicos</span>
+                    </a>
+
+                    <a class="sidebar-link"
+                       asp-controller="Recibos"
+                       asp-action="Index">
+                        <i class="fas fa-receipt"></i>
+                        <span>Recibos</span>
+                    </a>
+
                 </div>
             }
 
-            <!-- SERVICIOS -->
-            <div class="sidebar-section">
+            @if (User.IsInRole("Administrador"))
+            {
+                <div class="sidebar-section">
+                    <span class="sidebar-heading">ADMINISTRACIÓN</span>
 
-                <span class="sidebar-heading">SERVICIOS</span>
+                    <a class="sidebar-link"
+                       asp-controller="Inventario"
+                       asp-action="Index">
+                        <i class="fas fa-boxes-stacked"></i>
+                        <span>Inventario y reportes</span>
+                    </a>
 
-                <a class="sidebar-link"
-                   asp-controller="ConsultaReparacion"
-                   asp-action="Index">
+                    <a class="sidebar-link"
+                       asp-controller="Reportes"
+                       asp-action="Index">
+                        <i class="fas fa-chart-pie"></i>
+                        <span>Reportes</span>
+                    </a>
 
-                    <i class="fas fa-magnifying-glass"></i>
-                    <span>Consultar reparación</span>
+                    <a class="sidebar-link"
+                       asp-controller="ConfiguracionNegocio"
+                       asp-action="Index">
+                        <i class="fas fa-gear"></i>
+                        <span>Configuración</span>
+                    </a>
 
-                </a>
+                    <a class="sidebar-link"
+                       asp-controller="Respaldos"
+                       asp-action="Index">
+                        <i class="fas fa-database"></i>
+                        <span>Copias de seguridad</span>
+                    </a>
+                </div>
+            }
 
-                @if (User.IsInRole("Cliente"))
-                {
+            <!-- CLIENTE -->
+            @if (User.IsInRole("Cliente"))
+            {
+                <div class="sidebar-section">
+                    <span class="sidebar-heading">MI ESPACIO</span>
+
                     <a class="sidebar-link"
                        asp-controller="MiPanel"
                        asp-action="Index">
-
                         <i class="fas fa-house-user"></i>
                         <span>Mi panel</span>
-
                     </a>
-                }
 
-            </div>
+                    <a class="sidebar-link"
+                       asp-controller="MiPanel"
+                       asp-action="EditarPerfil">
+                        <i class="fas fa-user-pen"></i>
+                        <span>Editar mi perfil</span>
+                    </a>
+
+                    <a class="sidebar-link"
+                       asp-controller="ConsultaReparacion"
+                       asp-action="Index">
+                        <i class="fas fa-magnifying-glass"></i>
+                        <span>Consultar reparación</span>
+                    </a>
+                </div>
+            }
 
             <!-- USUARIO Y CIERRE DE SESIÓN -->
             <div class="sidebar-bottom">
@@ -145,9 +204,11 @@
                             </span>
 
                             <span class="user-role">
-                                @(User.IsInRole("Tecnico")
-                                    ? "Técnico"
-                                    : "Cliente")
+                                @(User.IsInRole("Administrador")
+                                    ? "Administrador"
+                                    : User.IsInRole("Tecnico")
+                                        ? "Técnico"
+                                        : "Cliente")
                             </span>
 
                         </div>

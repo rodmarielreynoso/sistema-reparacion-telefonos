@@ -34,6 +34,22 @@
                 <input asp-for="Direccion" class="form-control" />
             </div>
 
+            @if (User.IsInRole("Administrador"))
+            {
+                <div class="mb-3">
+                    <label asp-for="TecnicoResponsableId" class="form-label">Técnico predeterminado</label>
+                    <select asp-for="TecnicoResponsableId" class="form-select">
+                        <option value="">Sin técnico predeterminado</option>
+                        @foreach (var tecnico in ViewBag.Tecnicos)
+                        {
+                            <option value="@tecnico.Id">@tecnico.Email</option>
+                        }
+                    </select>
+                    <span asp-validation-for="TecnicoResponsableId" class="text-danger"></span>
+                    <small class="form-text text-muted">Solo se usará como predeterminado en reparaciones nuevas.</small>
+                </div>
+            }
+
             <button type="submit" class="btn btn-primary">
                 Guardar Cambios
             </button>

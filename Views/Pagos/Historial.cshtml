@@ -1,0 +1,114 @@
+@model sistema_reparacion_telefonos.Models.Reparacion
+
+@{
+    ViewData["Title"] = "Historial de pagos";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+        <div>
+            <h1>Historial de pagos</h1>
+            <p class="text-muted mb-0">
+                Reparación @Model.CodigoSeguimiento —
+                @(Model.Dispositivo?.Marca) @(Model.Dispositivo?.Modelo)
+            </p>
+        </div>
+        @if (User.IsInRole("Tecnico") && Model.SaldoPendiente > 0)
+        {
+            <a asp-action="Registrar"
+               asp-route-id="@Model.Id"
+               class="btn btn-success">
+                Registrar pago
+            </a>
+        }
+    </div>
+
+    @if (TempData["MensajePago"] is string mensaje)
+    {
+        <div class="alert alert-info" role="status">@mensaje</div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted">Total de la reparación</div>
+                    <strong class="fs-4">@(Model.Factura?.CodigoMoneda ?? "DOP") @Model.TotalACobrar.ToString("N2")</strong>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted">Total pagado</div>
+                    <strong class="fs-4">@(Model.Factura?.CodigoMoneda ?? "DOP") @Model.TotalPagado.ToString("N2")</strong>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted">Saldo pendiente</div>
+                    <strong class="fs-4">@(Model.Factura?.CodigoMoneda ?? "DOP") @Model.SaldoPendiente.ToString("N2")</strong>
+                    <div><span class="badge bg-info text-dark">@Model.EstadoPago</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (!Model.Pagos.Any())
+    {
+        <div class="alert alert-secondary">No hay pagos registrados para esta reparación.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>Fecha del pago</th>
+                        <th>Forma de pago</th>
+                        <th class="text-end">Monto</th>
+                        <th>Recibo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pago in Model.Pagos.OrderBy(p => p.FechaPago))
+                    {
+                        <tr>
+                            <td>@pago.FechaPago.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@pago.FormaPago?.Nombre</td>
+                            <td class="text-end">@pago.Monto.ToString("N2")</td>
+                            <td>
+                                @if (pago.Recibo != null)
+                                {
+                                    <a asp-controller="Recibos" asp-action="Detalles" asp-route-id="@pago.Recibo.Id">
+                                        @pago.Recibo.NumeroRecibo
+                                    </a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (User.IsInRole("Tecnico"))
+    {
+        <a asp-controller="Reparaciones"
+           asp-action="Details"
+           asp-route-id="@Model.Id"
+           class="btn btn-outline-secondary">
+            Volver a la reparación
+        </a>
+    }
+    else
+    {
+        <a asp-controller="MiPanel"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Volver a mi panel
+        </a>
+    }
+</div>

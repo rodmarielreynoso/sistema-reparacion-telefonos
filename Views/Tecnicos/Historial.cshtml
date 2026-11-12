@@ -1,0 +1,43 @@
+@model IEnumerable<sistema_reparacion_telefonos.Models.Reparacion>
+
+@{
+    var tecnico = (Microsoft.AspNetCore.Identity.IdentityUser)ViewBag.Tecnico;
+    ViewData["Title"] = "Historial del técnico";
+}
+
+<div class="container mt-4">
+    <h1>Historial de trabajos</h1>
+    <p class="text-muted">@tecnico.Email</p>
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">No hay reparaciones asignadas a este técnico.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr><th>Código</th><th>Cliente</th><th>Dispositivo</th><th>Estado</th><th>Ingreso</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var reparacion in Model)
+                    {
+                        <tr>
+                            <td>@reparacion.CodigoSeguimiento</td>
+                            <td>@reparacion.Dispositivo?.Cliente?.Nombre</td>
+                            <td>@reparacion.Dispositivo?.Marca @reparacion.Dispositivo?.Modelo</td>
+                            <td>@reparacion.Estado</td>
+                            <td>@reparacion.FechaIngreso.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <a asp-controller="Reparaciones"
+                                   asp-action="Details"
+                                   asp-route-id="@reparacion.Id"
+                                   class="btn btn-sm btn-outline-primary">Detalles</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,52 @@
+@model sistema_reparacion_telefonos.Models.AgregarStockViewModel
+
+@{
+    var repuesto = (sistema_reparacion_telefonos.Models.Repuesto)ViewBag.Repuesto;
+    ViewData["Title"] = "Agregar stock";
+}
+
+<div class="inventory-page inventory-form-page">
+    <header class="inventory-hero">
+        <div>
+            <span class="inventory-eyebrow">MOVIMIENTO DE INVENTARIO</span>
+            <h1>Registrar entrada</h1>
+            <p>@repuesto.Codigo · @repuesto.Nombre</p>
+        </div>
+        <a asp-action="Index" class="inventory-secondary-button">
+            <i class="fas fa-arrow-left"></i> Volver al inventario
+        </a>
+    </header>
+
+    <div class="inventory-form-card">
+        <div class="inventory-current-stock">
+            <span class="inventory-card-icon"><i class="fas fa-boxes-stacked"></i></span>
+            <span>
+                <small>Existencia actual</small>
+                <strong>@repuesto.CantidadDisponible unidades</strong>
+            </span>
+        </div>
+        <form asp-action="AgregarStock" asp-route-id="@repuesto.Id" method="post">
+                <input asp-for="RepuestoId" type="hidden" />
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Cantidad" class="form-label">Unidades recibidas</label>
+                    <input asp-for="Cantidad" type="number" min="1" class="form-control" />
+                    <span asp-validation-for="Cantidad" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Nota" class="form-label">Nota (opcional)</label>
+                    <input asp-for="Nota" class="form-control" />
+                    <span asp-validation-for="Nota" class="text-danger"></span>
+                </div>
+
+            <div class="inventory-form-actions">
+                <button type="submit" class="inventory-primary-button">
+                    <i class="fas fa-plus"></i> Guardar entrada
+                </button>
+                <a asp-action="Index" class="inventory-secondary-button">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,7 +1,7 @@
-@model sistema_reparacion_telefonos.Models.Reparacion
+@model sistema_reparacion_telefonos.Models.CrearReparacionViewModel
 
 @{
-ViewData["Title"] = "Registrar reparación";
+    ViewData["Title"] = "Registrar reparación";
 }
 
 <div class="container mt-4">
@@ -9,7 +9,6 @@ ViewData["Title"] = "Registrar reparación";
     <p>Completa los datos para registrar una nueva reparación.</p>
     <hr />
 
-```
 <div class="row">
     <div class="col-md-7">
         <form asp-action="Create" method="post">
@@ -17,69 +16,138 @@ ViewData["Title"] = "Registrar reparación";
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             <div class="mb-3">
-                <label asp-for="DispositivoId" class="form-label">
+                <label asp-for="Reparacion.DispositivoId" class="form-label">
                     Dispositivo
                 </label>
 
-                <select asp-for="DispositivoId" class="form-select">
+                <select asp-for="Reparacion.DispositivoId" class="form-select">
                     <option value="">Seleccione un dispositivo</option>
 
                     @foreach (var dispositivo in ViewBag.Dispositivos)
                     {
-                        <option value="@dispositivo.Id">
+                        <option value="@dispositivo.Id"
+                                data-tecnico="@dispositivo.Cliente?.TecnicoResponsableId">
                             @dispositivo.Marca @dispositivo.Modelo -
                             @(dispositivo.Cliente?.Nombre ?? "Sin cliente")
                         </option>
                     }
                 </select>
 
-                <span asp-validation-for="DispositivoId" class="text-danger"></span>
+                <span asp-validation-for="Reparacion.DispositivoId" class="text-danger"></span>
             </div>
 
+            @if (User.IsInRole("Administrador"))
+            {
+                <div class="mb-3">
+                    <label asp-for="Reparacion.TecnicoResponsableId" class="form-label">
+                        Técnico responsable
+                    </label>
+                    <select asp-for="Reparacion.TecnicoResponsableId" class="form-select">
+                        <option value="">Usar el técnico predeterminado del cliente</option>
+                        @foreach (var tecnico in ViewBag.Tecnicos)
+                        {
+                            <option value="@tecnico.Id">@tecnico.Email</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Reparacion.TecnicoResponsableId" class="text-danger"></span>
+                </div>
+            }
+
             <div class="mb-3">
-                <label asp-for="Problema" class="form-label">
+                <label asp-for="Reparacion.Problema" class="form-label">
                     Problema reportado
                 </label>
-                <textarea asp-for="Problema" class="form-control" rows="3"></textarea>
-                <span asp-validation-for="Problema" class="text-danger"></span>
+                <textarea asp-for="Reparacion.Problema" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Reparacion.Problema" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="Diagnostico" class="form-label">
+                <label asp-for="Reparacion.Diagnostico" class="form-label">
                     Diagnóstico
                 </label>
-                <textarea asp-for="Diagnostico" class="form-control" rows="3"></textarea>
-                <span asp-validation-for="Diagnostico" class="text-danger"></span>
+                <textarea asp-for="Reparacion.Diagnostico" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Reparacion.Diagnostico" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="Precio" class="form-label">
+                <label asp-for="Reparacion.Precio" class="form-label">
                     Precio de la reparación
                 </label>
-                <input asp-for="Precio" type="number" step="0.01" min="0"
+                <input asp-for="Reparacion.Precio" type="number" step="0.01" min="0"
                        class="form-control" />
-                <span asp-validation-for="Precio" class="text-danger"></span>
+                <span asp-validation-for="Reparacion.Precio" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="Estado" class="form-label">
+                <label asp-for="Reparacion.Estado" class="form-label">
                     Estado
                 </label>
-                <select asp-for="Estado" class="form-select">
+                <select asp-for="Reparacion.Estado" class="form-select">
                     <option value="Recibido">Recibido</option>
                     <option value="En reparación">En reparación</option>
                     <option value="Reparado">Reparado</option>
-                    <option value="Entregado">Entregado</option>
                 </select>
             </div>
 
             <div class="mb-3">
-                <label asp-for="FechaIngreso" class="form-label">
+                <label asp-for="Reparacion.FechaIngreso" class="form-label">
                     Fecha de ingreso
                 </label>
-                <input asp-for="FechaIngreso" type="datetime-local"
+                <input asp-for="Reparacion.FechaIngreso" type="datetime-local"
                        class="form-control"
-                       value="@Model?.FechaIngreso.ToString("yyyy-MM-ddTHH:mm")" />
+                       value="@Model.Reparacion.FechaIngreso.ToString("yyyy-MM-ddTHH:mm")" />
+            </div>
+
+            <div class="mb-4">
+                <h2 class="h5">Repuestos a utilizar</h2>
+                <p class="text-muted">
+                    Indica las cantidades para esta reparación. El inventario se descontará al guardar.
+                </p>
+
+                @if (Model.Repuestos.Count == 0)
+                {
+                    <div class="alert alert-info mb-0">
+                        No hay repuestos activos con existencias disponibles.
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Repuesto</th>
+                                    <th>Disponible</th>
+                                    <th style="width: 130px;">Cantidad</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (var i = 0; i < Model.Repuestos.Count; i++)
+                                {
+                                    var repuesto = ((IReadOnlyList<sistema_reparacion_telefonos.Models.Repuesto>)ViewBag.RepuestosDisponibles)[i];
+                                    <tr>
+                                        <td>
+                                            <input asp-for="Repuestos[i].RepuestoId" type="hidden" />
+                                            <span class="fw-semibold">@repuesto.Nombre</span>
+                                            <small class="d-block text-muted">@repuesto.Codigo · @repuesto.PrecioVenta.ToString("C")</small>
+                                        </td>
+                                        <td>@repuesto.CantidadDisponible</td>
+                                        <td>
+                                            <input asp-for="Repuestos[i].Cantidad"
+                                                   type="number"
+                                                   min="0"
+                                                   max="@repuesto.CantidadDisponible"
+                                                   class="form-control form-control-sm"
+                                                   aria-label="Cantidad de @repuesto.Nombre" />
+                                            <span asp-validation-for="Repuestos[i].Cantidad"
+                                                  class="text-danger small"></span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
             </div>
 
             <button type="submit" class="btn btn-primary">
@@ -92,6 +160,21 @@ ViewData["Title"] = "Registrar reparación";
         </form>
     </div>
 </div>
-```
-
 </div>
+
+@section Scripts {
+    <script>
+        const dispositivoSelect = document.getElementById("Reparacion_DispositivoId");
+        const tecnicoSelect = document.getElementById("Reparacion_TecnicoResponsableId");
+
+        if (tecnicoSelect) {
+            dispositivoSelect.addEventListener("change", () => {
+                const option = dispositivoSelect.options[dispositivoSelect.selectedIndex];
+                const tecnicoPredeterminado = option.dataset.tecnico;
+                if (tecnicoPredeterminado) {
+                    tecnicoSelect.value = tecnicoPredeterminado;
+                }
+            });
+        }
+    </script>
+}

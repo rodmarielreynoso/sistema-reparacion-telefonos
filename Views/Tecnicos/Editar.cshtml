@@ -1,0 +1,27 @@
+@model sistema_reparacion_telefonos.Models.EditarTecnicoViewModel
+
+@{
+    ViewData["Title"] = "Editar técnico";
+}
+
+<div class="container mt-4">
+    <h1>Editar técnico</h1>
+    <form asp-action="Editar" method="post" class="row g-3">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <input asp-for="Id" type="hidden" />
+        <div class="col-md-6">
+            <label asp-for="Correo" class="form-label"></label>
+            <input asp-for="Correo" type="email" class="form-control" autocomplete="email" />
+            <span asp-validation-for="Correo" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Telefono" class="form-label">Teléfono de WhatsApp</label>
+            <input asp-for="Telefono" type="tel" class="form-control" autocomplete="tel" />
+            <span asp-validation-for="Telefono" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>

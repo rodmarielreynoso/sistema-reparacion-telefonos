@@ -1,79 +1,66 @@
 @model IEnumerable<sistema_reparacion_telefonos.Models.Reparacion>
 
 @{
-ViewData["Title"] = "Reparaciones";
+    ViewData["Title"] = "Reparaciones";
 }
 
-<div class="container mt-4">
-    <h1>Reparaciones</h1>
-    <p>Administra las reparaciones de los dispositivos registrados.</p>
+<div class="management-page">
+    <div class="management-header">
+        <div>
+            <span class="management-eyebrow">ÁREA DEL TÉCNICO</span>
+            <h2>Reparaciones</h2>
+            <p>Controla el avance y los datos de cada equipo desde un solo lugar.</p>
+        </div>
+        <a asp-action="Create" class="management-primary-button">
+            <i class="fas fa-plus"></i> Nueva reparación
+        </a>
+    </div>
 
-```
-<p>
-    <a asp-action="Create" class="btn btn-primary">
-        Nueva reparación
-    </a>
-</p>
-
-<div class="table-responsive">
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>Cliente</th>
-                <th>Dispositivo</th>
-                <th>Problema</th>
-                <th>Precio</th>
-                <th>Estado</th>
-                <th>Fecha de ingreso</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @foreach (var reparacion in Model)
-            {
-                <tr>
-                    <td>
-                        @(reparacion.Dispositivo?.Cliente?.Nombre ?? "Sin cliente")
-                    </td>
-
-                    <td>
-                        @(reparacion.Dispositivo?.Marca ?? "")
-                        @(reparacion.Dispositivo?.Modelo ?? "")
-                    </td>
-
-                    <td>@reparacion.Problema</td>
-
-                    <td>@reparacion.Precio.ToString("N2")</td>
-
-                    <td>
-                        <span class="badge bg-info text-dark">
-                            @reparacion.Estado
-                        </span>
-                    </td>
-
-                    <td>
-                        @reparacion.FechaIngreso.ToString("dd/MM/yyyy HH:mm")
-                    </td>
-
-                    <td>
-                        <a asp-action="Edit"
-                           asp-route-id="@reparacion.Id"
-                           class="btn btn-warning btn-sm">
-                            Editar
-                        </a>
-
-                        <a asp-action="Details"
-                           asp-route-id="@reparacion.Id"
-                           class="btn btn-info btn-sm">
-                            Detalles
-                        </a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-</div>
-```
-
+    <div class="management-card">
+        @if (!Model.Any())
+        {
+            <div class="management-empty">
+                <i class="fas fa-screwdriver-wrench"></i>
+                <h3>No hay reparaciones registradas</h3>
+                <p>Crea la primera reparación para comenzar.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="management-table">
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Dispositivo</th>
+                            <th>Problema</th>
+                            <th>Técnico</th>
+                            <th>Estado</th>
+                            <th>Ingreso</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var reparacion in Model)
+                        {
+                            <tr>
+                                <td><strong>@(reparacion.Dispositivo?.Cliente?.Nombre ?? "Sin cliente")</strong></td>
+                                <td>@(reparacion.Dispositivo?.Marca ?? "") @(reparacion.Dispositivo?.Modelo ?? "")</td>
+                                <td><span class="management-truncate">@reparacion.Problema</span></td>
+                                <td>@(reparacion.TecnicoResponsable?.Email ?? "Sin asignar")</td>
+                                <td><span class="management-status status-@reparacion.Estado.Replace(" ", "-").ToLowerInvariant()">@reparacion.Estado</span></td>
+                                <td>@reparacion.FechaIngreso.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    <div class="management-actions">
+                                        <a asp-action="Details" asp-route-id="@reparacion.Id" title="Ver detalles"><i class="fas fa-eye"></i></a>
+                                        <a asp-action="Edit" asp-route-id="@reparacion.Id" title="Editar"><i class="fas fa-pen"></i></a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
 </div>

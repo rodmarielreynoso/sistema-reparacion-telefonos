@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using sistema_reparacion_telefonos.Data;
@@ -6,20 +7,31 @@ using sistema_reparacion_telefonos.Models;
 
 namespace sistema_reparacion_telefonos.Controllers
 {
-    [Authorize(Roles = "Tecnico")]
+    [Authorize(Roles = "Administrador,Tecnico")]
     public class DispositivosController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly UserManager<IdentityUser> _userManager;
 
-        public DispositivosController(ApplicationDbContext context)
+        public DispositivosController(
+            ApplicationDbContext context,
+            UserManager<IdentityUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
         // GET: Dispositivos
         public async Task<IActionResult> Index()
         {
-            var dispositivos = await _context.Dispositivos
+            var userId = _userManager.GetUserId(User);
+            if (!User.IsInRole("Administrador") &&
+                string.IsNullOrWhiteSpace(userId))
+            {
+                return Challenge();
+            }
+
+            var dispositivos = await DispositivosVisibles(userId)
                 .Include(d => d.Cliente)
                 .ToListAsync();
 
@@ -29,7 +41,10 @@ namespace sistema_reparacion_telefonos.Controllers
         // GET: Dispositivos/Create
         public async Task<IActionResult> Create()
         {
-            ViewBag.Clientes = await _context.Clientes.ToListAsync();
+            if (!await CargarClientesVisiblesAsync())
+            {
+                return Challenge();
+            }
 
             return View();
         }
@@ -39,6 +54,11 @@ namespace sistema_reparacion_telefonos.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Dispositivo dispositivo)
         {
+            if (!await ClienteVisibleAsync(dispositivo.ClienteId))
+            {
+                return Forbid();
+            }
+
             if (ModelState.IsValid)
             {
                 _context.Add(dispositivo);
@@ -47,7 +67,7 @@ namespace sistema_reparacion_telefonos.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            ViewBag.Clientes = await _context.Clientes.ToListAsync();
+            await CargarClientesVisiblesAsync();
 
             return View(dispositivo);
         }
@@ -60,14 +80,22 @@ namespace sistema_reparacion_telefonos.Controllers
                 return NotFound();
             }
 
-            var dispositivo = await _context.Dispositivos.FindAsync(id);
+            var userId = _userManager.GetUserId(User);
+            if (!User.IsInRole("Administrador") &&
+                string.IsNullOrWhiteSpace(userId))
+            {
+                return Challenge();
+            }
+
+            var dispositivo = await DispositivosVisibles(userId)
+                .FirstOrDefaultAsync(d => d.Id == id);
 
             if (dispositivo == null)
             {
                 return NotFound();
             }
 
-            ViewBag.Clientes = await _context.Clientes.ToListAsync();
+            await CargarClientesVisiblesAsync();
 
             return View(dispositivo);
         }
@@ -82,6 +110,26 @@ namespace sistema_reparacion_telefonos.Controllers
                 return NotFound();
             }
 
+            var userId = _userManager.GetUserId(User);
+            if (!User.IsInRole("Administrador") &&
+                string.IsNullOrWhiteSpace(userId))
+            {
+                return Challenge();
+            }
+
+            var dispositivoExistente = await DispositivosVisibles(userId)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(d => d.Id == id);
+            if (dispositivoExistente == null)
+            {
+                return NotFound();
+            }
+
+            if (!await ClienteVisibleAsync(dispositivo.ClienteId))
+            {
+                return Forbid();
+            }
+
             if (ModelState.IsValid)
             {
                 _context.Update(dispositivo);
@@ -90,7 +138,7 @@ namespace sistema_reparacion_telefonos.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            ViewBag.Clientes = await _context.Clientes.ToListAsync();
+            await CargarClientesVisiblesAsync();
 
             return View(dispositivo);
         }
@@ -103,7 +151,14 @@ namespace sistema_reparacion_telefonos.Controllers
                 return NotFound();
             }
 
-            var dispositivo = await _context.Dispositivos
+            var userId = _userManager.GetUserId(User);
+            if (!User.IsInRole("Administrador") &&
+                string.IsNullOrWhiteSpace(userId))
+            {
+                return Challenge();
+            }
+
+            var dispositivo = await DispositivosVisibles(userId)
                 .Include(d => d.Cliente)
                 .FirstOrDefaultAsync(d => d.Id == id);
 
@@ -113,6 +168,57 @@ namespace sistema_reparacion_telefonos.Controllers
             }
 
             return View(dispositivo);
+        }
+
+        private IQueryable<Dispositivo> DispositivosVisibles(string? userId)
+        {
+            var dispositivos = _context.Dispositivos.AsQueryable();
+            if (!User.IsInRole("Administrador"))
+            {
+                dispositivos = dispositivos.Where(d =>
+                    d.Cliente != null &&
+                    d.Cliente.TecnicoResponsableId == userId);
+            }
+
+            return dispositivos;
+        }
+
+        private async Task<bool> CargarClientesVisiblesAsync()
+        {
+            var userId = _userManager.GetUserId(User);
+            if (!User.IsInRole("Administrador") &&
+                string.IsNullOrWhiteSpace(userId))
+            {
+                return false;
+            }
+
+            var clientes = _context.Clientes.AsQueryable();
+            if (!User.IsInRole("Administrador"))
+            {
+                clientes = clientes.Where(c =>
+                    c.TecnicoResponsableId == userId);
+            }
+
+            ViewBag.Clientes = await clientes.ToListAsync();
+            return true;
+        }
+
+        private Task<bool> ClienteVisibleAsync(int clienteId)
+        {
+            var clientes = _context.Clientes.AsQueryable();
+            if (!User.IsInRole("Administrador"))
+            {
+                var userId = _userManager.GetUserId(User);
+                if (string.IsNullOrWhiteSpace(userId))
+                {
+                    return Task.FromResult(false);
+                }
+
+                clientes = clientes.Where(c =>
+                    c.TecnicoResponsableId == userId);
+            }
+
+            return clientes.AnyAsync(c => c.Id == clienteId);
         }
     }
 }

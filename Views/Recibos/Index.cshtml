@@ -1,0 +1,36 @@
+@model IEnumerable<sistema_reparacion_telefonos.Models.ReciboPago>
+
+@{
+    ViewData["Title"] = "Recibos";
+}
+
+<div class="container mt-4">
+    <h1>Recibos de pago</h1>
+    <p class="text-muted">Comprobantes emitidos al registrar pagos.</p>
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">Todavía no hay recibos registrados.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead><tr><th>Recibo</th><th>Fecha</th><th>Cliente</th><th>Reparación</th><th>Forma de pago</th><th>Monto</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var recibo in Model)
+                    {
+                        <tr>
+                            <td>@recibo.NumeroRecibo</td>
+                            <td>@recibo.FechaEmision.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@recibo.NombreCliente</td>
+                            <td>@recibo.CodigoSeguimiento</td>
+                            <td>@recibo.FormaPago</td>
+                            <td>@recibo.CodigoMoneda @recibo.Monto.ToString("N2")</td>
+                            <td><a asp-action="Detalles" asp-route-id="@recibo.Id" class="btn btn-sm btn-outline-primary">Ver</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

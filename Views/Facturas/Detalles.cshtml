@@ -1,0 +1,107 @@
+@model sistema_reparacion_telefonos.Models.Factura
+
+@{
+    ViewData["Title"] = $"Factura {Model.NumeroFactura}";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+            <h1>Factura @Model.NumeroFactura</h1>
+            <p class="text-muted">Emitida el @Model.FechaEmision.ToString("dd/MM/yyyy HH:mm")</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Pdf" asp-route-id="@Model.Id" class="btn btn-primary">Descargar PDF</a>
+            <button type="button" onclick="window.print()" class="btn btn-outline-secondary">Imprimir</button>
+        </div>
+    </div>
+
+    <article class="card">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-7">
+                    <img src="@(Model.LogotipoNegocioUrl ?? "/images/logo-negocio.png")"
+                         alt="Logotipo del negocio" style="max-height:75px;max-width:180px" class="mb-2" />
+                    <h2 class="h4">@Model.NombreNegocio</h2>
+                    <div>@Model.DireccionNegocio</div>
+                    <div>@Model.TelefonoNegocio · @Model.CorreoNegocio</div>
+                    @if (!string.IsNullOrWhiteSpace(Model.RncNegocio))
+                    {
+                        <div>RNC: @Model.RncNegocio</div>
+                    }
+                </div>
+                <div class="col-md-5 text-md-end">
+                    <h3 class="h5">FACTURA</h3>
+                    <div>@Model.NumeroFactura</div>
+                    <div>@Model.FechaEmision.ToString("dd/MM/yyyy HH:mm")</div>
+                </div>
+            </div>
+            <hr />
+            <h3 class="h5">Cliente</h3>
+            <div>@Model.NombreCliente</div>
+            <div>@Model.DireccionCliente</div>
+            <div>@Model.TelefonoCliente · @Model.CorreoCliente</div>
+            <div class="mt-3"><strong>Reparación:</strong> @Model.CodigoSeguimiento</div>
+            <div><strong>Dispositivo:</strong> @Model.MarcaDispositivo @Model.ModeloDispositivo</div>
+            <div><strong>Descripción:</strong> @Model.DescripcionReparacion</div>
+
+            <div class="table-responsive mt-3">
+                <table class="table">
+                    <thead><tr><th>Descripción</th><th class="text-end">Cantidad</th><th class="text-end">Precio unitario</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                        @foreach (var detalle in Model.Detalles)
+                        {
+                            <tr>
+                                <td>@detalle.Descripcion</td>
+                                <td class="text-end">@detalle.Cantidad</td>
+                                <td class="text-end">@Model.CodigoMoneda @detalle.PrecioUnitario.ToString("N2")</td>
+                                <td class="text-end">@Model.CodigoMoneda @detalle.Total.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="ms-auto" style="max-width:380px">
+                <div class="d-flex justify-content-between"><span>Subtotal</span><strong>@Model.CodigoMoneda @Model.Subtotal.ToString("N2")</strong></div>
+                <div class="d-flex justify-content-between"><span>Descuento</span><strong>@Model.CodigoMoneda @Model.Descuento.ToString("N2")</strong></div>
+                <div class="d-flex justify-content-between"><span>Impuesto (@Model.TasaImpuesto.ToString("N2")%)</span><strong>@Model.CodigoMoneda @Model.Impuesto.ToString("N2")</strong></div>
+                <hr />
+                <div class="d-flex justify-content-between fs-5"><span>Total</span><strong>@Model.CodigoMoneda @Model.Total.ToString("N2")</strong></div>
+                <div class="d-flex justify-content-between"><span>Pagado</span><strong>@Model.CodigoMoneda @Model.MontoPagado.ToString("N2")</strong></div>
+                <div class="d-flex justify-content-between"><span>Saldo pendiente</span><strong>@Model.CodigoMoneda @Model.SaldoPendiente.ToString("N2")</strong></div>
+                <div class="text-end mt-1"><span class="badge bg-info text-dark">@Model.EstadoPago</span></div>
+            </div>
+
+            @if (Model.Reparacion?.Pagos.Any() == true)
+            {
+                <h3 class="h5 mt-4">Pagos y formas de pago</h3>
+                <ul>
+                    @foreach (var pago in Model.Reparacion.Pagos.OrderBy(p => p.FechaPago))
+                    {
+                        <li>@pago.FechaPago.ToString("dd/MM/yyyy HH:mm") — @pago.FormaPago?.Nombre — @Model.CodigoMoneda @pago.Monto.ToString("N2")</li>
+                    }
+                </ul>
+            }
+        </div>
+    </article>
+
+    @if (User.IsInRole("Tecnico"))
+    {
+        <a asp-controller="Reparaciones" asp-action="Details" asp-route-id="@Model.ReparacionId"
+           class="btn btn-outline-secondary mt-3">Volver a la reparación</a>
+    }
+    else
+    {
+        <a asp-controller="MiPanel" asp-action="Index"
+           class="btn btn-outline-secondary mt-3">Volver a mi panel</a>
+    }
+</div>
+
+<style>
+    @@media print {
+        .sidebar, .sidebar-toggle, .btn, header, footer { display: none !important; }
+        .app-container, .main-content { margin: 0 !important; padding: 0 !important; }
+        body { background: white !important; }
+    }
+</style>

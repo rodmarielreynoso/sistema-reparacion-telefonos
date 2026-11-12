@@ -1,0 +1,97 @@
+@model IEnumerable<Microsoft.AspNetCore.Identity.IdentityUser>
+
+@{
+    ViewData["Title"] = "Técnicos";
+    var asignaciones = (IDictionary<string, int>)ViewBag.Asignaciones;
+    var puedeCrearTecnicos = (bool)ViewBag.PuedeCrearTecnicos;
+    var puedeEditarContactos = (bool)ViewBag.PuedeEditarContactos;
+    var usuarioActualId = (string?)ViewBag.UsuarioActualId;
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1>Técnicos</h1>
+            <p class="text-muted">Cuentas autorizadas para administrar reparaciones.</p>
+        </div>
+        @if (puedeCrearTecnicos)
+        {
+            <a asp-action="Crear" class="btn btn-primary">Registrar técnico</a>
+        }
+    </div>
+
+    @if (TempData["MensajeTecnico"] is string mensaje)
+    {
+        <div class="alert alert-success" role="status">@mensaje</div>
+    }
+    @if (TempData["ErrorTecnico"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr><th>Correo</th><th>WhatsApp</th><th>Reparaciones asignadas</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var tecnico in Model)
+                {
+                    var puedeEditarTelefono = puedeEditarContactos || usuarioActualId == tecnico.Id;
+                    <tr>
+                        <td>@tecnico.Email</td>
+                        <td>
+                            @if (puedeEditarTelefono)
+                            {
+                                <form asp-action="ActualizarTelefono" method="post" class="d-flex gap-2">
+                                    <input type="hidden" name="TecnicoId" value="@tecnico.Id" />
+                                    <input type="tel"
+                                           name="Telefono"
+                                           value="@tecnico.PhoneNumber"
+                                           class="form-control form-control-sm"
+                                           maxlength="30"
+                                           placeholder="+1 809 555 0100"
+                                           required />
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Guardar</button>
+                                </form>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(tecnico.PhoneNumber))
+                            {
+                                @tecnico.PhoneNumber
+                            }
+                            else
+                            {
+                                <span class="text-muted">Sin configurar</span>
+                            }
+                        </td>
+                        <td>@(asignaciones.TryGetValue(tecnico.Id, out var total) ? total : 0)</td>
+                        <td>
+                            @if (puedeCrearTecnicos)
+                            {
+                                <a asp-action="Editar"
+                                   asp-route-id="@tecnico.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Editar
+                                </a>
+                                <form asp-action="Eliminar"
+                                      asp-route-id="@tecnico.Id"
+                                      method="post"
+                                      class="d-inline"
+                                      onsubmit="return confirm('¿Eliminar esta cuenta de técnico? Se conservará el historial de reparaciones.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            }
+                            <a asp-action="Historial"
+                               asp-route-id="@tecnico.Id"
+                               class="btn btn-sm btn-outline-primary">
+                                Ver historial
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

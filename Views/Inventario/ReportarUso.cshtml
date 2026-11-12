@@ -1,0 +1,76 @@
+@model sistema_reparacion_telefonos.Models.ReportarUsoRepuestoViewModel
+
+@{
+    var reparacion = (sistema_reparacion_telefonos.Models.Reparacion)ViewBag.Reparacion;
+    var repuestos = (IEnumerable<sistema_reparacion_telefonos.Models.Repuesto>)ViewBag.Repuestos;
+    ViewData["Title"] = "Reportar pieza usada";
+}
+
+<div class="inventory-page inventory-form-page">
+    <header class="inventory-hero">
+        <div>
+            <span class="inventory-eyebrow">CONSUMO DE PIEZAS</span>
+            <h1>Reportar pieza usada</h1>
+            <p>
+                Reparación @reparacion.CodigoSeguimiento ·
+                @(reparacion.Dispositivo?.Cliente?.Nombre ?? "Cliente")
+            </p>
+        </div>
+        <a asp-controller="Reparaciones"
+           asp-action="Details"
+           asp-route-id="@reparacion.Id"
+           class="inventory-secondary-button">
+            <i class="fas fa-arrow-left"></i> Volver a la reparación
+        </a>
+    </header>
+
+    <div class="inventory-form-card">
+        <div class="inventory-info-banner">
+            <i class="fas fa-circle-info"></i>
+            <span>El stock se actualizará al guardar y el administrador podrá ver el reporte.</span>
+        </div>
+        <form asp-action="ReportarUso"
+              asp-route-id="@reparacion.Id"
+              method="post">
+                <input asp-for="ReparacionId" type="hidden" />
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="RepuestoId" class="form-label">Repuesto</label>
+                    <select asp-for="RepuestoId" class="form-select">
+                        <option value="0">Selecciona una pieza</option>
+                        @foreach (var repuesto in repuestos)
+                        {
+                            <option value="@repuesto.Id">
+                                @repuesto.Codigo — @repuesto.Nombre (disponible: @repuesto.CantidadDisponible)
+                            </option>
+                        }
+                    </select>
+                    <span asp-validation-for="RepuestoId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Cantidad" class="form-label">Cantidad usada</label>
+                    <input asp-for="Cantidad" type="number" min="1" class="form-control" />
+                    <span asp-validation-for="Cantidad" class="text-danger"></span>
+                </div>
+
+                @if (!repuestos.Any())
+                {
+                    <p class="text-warning">No hay piezas activas con existencia disponible. Contacta al administrador.</p>
+                }
+
+            <div class="inventory-form-actions">
+                <button type="submit" class="inventory-primary-button" disabled="@(!repuestos.Any())">
+                    <i class="fas fa-paper-plane"></i> Enviar reporte
+                </button>
+                <a asp-controller="Reparaciones"
+                   asp-action="Details"
+                   asp-route-id="@reparacion.Id"
+                   class="inventory-secondary-button">
+                    Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>

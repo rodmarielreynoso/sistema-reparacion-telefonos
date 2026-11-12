@@ -1,0 +1,70 @@
+@model IEnumerable<sistema_reparacion_telefonos.Models.BackupFileViewModel>
+
+@{
+    ViewData["Title"] = "Copias de seguridad";
+}
+
+<div class="container mt-4">
+    <h1>Copias de seguridad</h1>
+    <p class="text-muted">
+        Los respaldos se guardan fuera del directorio público. Descarga cada copia y consérvala también
+        en un almacenamiento independiente.
+    </p>
+
+    @if (TempData["MensajeRespaldo"] is string mensaje)
+    {
+        <div class="alert alert-success" role="status">@mensaje</div>
+    }
+    @if (TempData["ErrorRespaldo"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    <form asp-action="Crear" method="post" class="mb-4">
+        <button type="submit" class="btn btn-primary">Crear y verificar respaldo</button>
+    </form>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-secondary">Todavía no hay copias de seguridad.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>Archivo</th>
+                        <th>Creación (UTC)</th>
+                        <th>Tamaño</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var respaldo in Model)
+                    {
+                        <tr>
+                            <td>@respaldo.Nombre</td>
+                            <td>@respaldo.FechaCreacionUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>@respaldo.TamanoLegible</td>
+                            <td class="d-flex gap-2">
+                                <a asp-action="Descargar" asp-route-nombre="@respaldo.Nombre" class="btn btn-sm btn-outline-primary">
+                                    Descargar
+                                </a>
+                                <form asp-action="Verificar" method="post">
+                                    <input type="hidden" name="nombre" value="@respaldo.Nombre" />
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Verificar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <div class="alert alert-warning">
+        La restauración debe realizarse manualmente en SQL Server. No cargues un archivo desconocido ni
+        restaures sobre la base activa sin tener otro respaldo comprobado.
+    </div>
+</div>

@@ -1,0 +1,120 @@
+@model sistema_reparacion_telefonos.Models.GestionPagosViewModel
+
+@{
+    ViewData["Title"] = "Pagos";
+}
+
+<div class="container mt-4">
+    <div class="mb-3">
+        <div>
+            <h1>Pagos registrados</h1>
+            <p class="text-muted">Revisa las solicitudes de pago de clientes y el historial de cobros.</p>
+        </div>
+    </div>
+
+    @if (TempData["MensajeSolicitudPago"] is string mensajeSolicitud)
+    {
+        <div class="alert alert-success" role="status">@mensajeSolicitud</div>
+    }
+    @if (TempData["ErrorSolicitudPago"] is string errorSolicitud)
+    {
+        <div class="alert alert-danger" role="alert">@errorSolicitud</div>
+    }
+
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">Solicitudes de pago de clientes</h2></div>
+        <div class="card-body">
+            @if (!Model.Solicitudes.Any())
+            {
+                <p class="text-muted mb-0">No hay solicitudes de pago.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle">
+                        <thead>
+                            <tr><th>Fecha</th><th>Cliente</th><th>Reparación</th><th>Forma</th><th>Monto</th><th>Referencia</th><th>Estado</th><th>Revisión</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var solicitud in Model.Solicitudes)
+                            {
+                                <tr>
+                                    <td>@solicitud.FechaSolicitud.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@solicitud.Reparacion?.Dispositivo?.Cliente?.Nombre</td>
+                                    <td>@solicitud.Reparacion?.CodigoSeguimiento</td>
+                                    <td>@solicitud.FormaPago?.Nombre</td>
+                                    <td>@solicitud.Monto.ToString("N2")</td>
+                                    <td>@solicitud.Referencia</td>
+                                    <td>@solicitud.Estado</td>
+                                    <td>
+                                        @if (solicitud.Estado == "Pendiente")
+                                        {
+                                            <form asp-action="RevisarSolicitud" method="post" class="d-flex flex-column gap-1">
+                                                <input type="hidden" name="id" value="@solicitud.Id" />
+                                                <input type="text" name="nota" maxlength="500" class="form-control form-control-sm" placeholder="Nota opcional" />
+                                                <div class="d-flex gap-1">
+                                                    <button type="submit" name="aprobar" value="true" class="btn btn-sm btn-success">Confirmar pago</button>
+                                                    <button type="submit" name="aprobar" value="false" class="btn btn-sm btn-outline-danger">Rechazar</button>
+                                                </div>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span>@solicitud.FechaRevision?.ToString("dd/MM/yyyy HH:mm")</span>
+                                            @if (!string.IsNullOrWhiteSpace(solicitud.NotaRevision))
+                                            {
+                                                <small class="d-block text-muted">@solicitud.NotaRevision</small>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+
+    <h2 class="h4">Historial de pagos</h2>
+    @if (!Model.Pagos.Any())
+    {
+        <div class="alert alert-info">Todavía no se han registrado pagos.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Reparación</th>
+                        <th>Cliente</th>
+                        <th>Forma de pago</th>
+                        <th class="text-end">Monto</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pago in Model.Pagos)
+                    {
+                        <tr>
+                            <td>@pago.FechaPago.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@pago.Reparacion?.CodigoSeguimiento</td>
+                            <td>@pago.Reparacion?.Dispositivo?.Cliente?.Nombre</td>
+                            <td>@pago.FormaPago?.Nombre</td>
+                            <td class="text-end">@pago.Monto.ToString("N2")</td>
+                            <td>
+                                <a asp-action="Historial"
+                                   asp-route-id="@pago.ReparacionId"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Ver historial
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -12,7 +12,7 @@
             <h2>Dashboard</h2>
 
             <p class="dashboard-description">
-                @if (User.IsInRole("Tecnico"))
+                @if (User.IsInRole("Administrador") || User.IsInRole("Tecnico"))
                 {
                     <text>Resumen general del taller y gestión de reparaciones.</text>
                 }
@@ -23,7 +23,7 @@
             </p>
         </div>
 
-        @if (User.IsInRole("Tecnico"))
+        @if (User.IsInRole("Administrador") || User.IsInRole("Tecnico"))
         {
             <a asp-controller="Reparaciones"
                asp-action="Create"
@@ -34,16 +34,16 @@
         }
         else
         {
-            <a asp-controller="ConsultaReparacion"
+            <a asp-controller="MiPanel"
                asp-action="Index"
                class="dashboard-new-button">
-                <i class="fas fa-magnifying-glass"></i>
-                Consultar reparación
+                <i class="fas fa-house-user"></i>
+                Ir a Mi panel
             </a>
         }
     </div>
 
-    @if (User.IsInRole("Tecnico"))
+    @if (User.IsInRole("Administrador") || User.IsInRole("Tecnico"))
     {
         <!-- TARJETAS ESTADÍSTICAS -->
         <section class="dashboard-section">
@@ -168,6 +168,68 @@
             </div>
         </section>
 
+        @if (User.IsInRole("Administrador"))
+        {
+            var reportesInventario = (IEnumerable<sistema_reparacion_telefonos.Models.MovimientoInventario>)ViewBag.ReportesInventario;
+            var tecnicosReportes = (IDictionary<string, string>)ViewBag.TecnicosReportesInventario;
+            @if (reportesInventario.Any())
+            {
+                <section class="dashboard-section">
+                    <div class="section-heading">
+                        <div>
+                            <h3>Reportes de piezas usadas</h3>
+                            <p>Consumos recientes enviados por los técnicos.</p>
+                        </div>
+                        <a asp-controller="Inventario" asp-action="Index" class="btn btn-outline-primary">
+                            Ver inventario y reportes
+                        </a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-striped align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Pieza</th>
+                                    <th>Cantidad</th>
+                                    <th>Reparación / cliente</th>
+                                    <th>Técnico</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var reporte in reportesInventario)
+                                {
+                                    <tr>
+                                        <td>@reporte.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td>@(reporte.Repuesto?.Nombre ?? "Repuesto")</td>
+                                        <td>@reporte.Cantidad</td>
+                                        <td>
+                                            @if (reporte.Reparacion != null)
+                                            {
+                                                <a asp-controller="Reparaciones"
+                                                   asp-action="Details"
+                                                   asp-route-id="@reporte.ReparacionId">
+                                                    @reporte.Reparacion.CodigoSeguimiento
+                                                </a>
+                                                <div class="small text-muted">
+                                                    @(reporte.Reparacion.Dispositivo?.Cliente?.Nombre ?? "Sin cliente")
+                                                </div>
+                                            }
+                                        </td>
+                                        <td>
+                                            @(reporte.TecnicoUserId != null &&
+                                                tecnicosReportes.TryGetValue(reporte.TecnicoUserId, out var correoTecnico)
+                                                    ? correoTecnico
+                                                    : "Usuario no disponible")
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+        }
+
         <!-- ACCESOS RÁPIDOS -->
         <section class="dashboard-section quick-access-section">
 
@@ -180,28 +242,30 @@
 
             <div class="quick-access-grid">
 
-                <!-- CLIENTE -->
-                <a asp-controller="Clientes"
-                   asp-action="Create"
-                   class="quick-access-card">
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a asp-controller="Clientes"
+                       asp-action="Create"
+                       class="quick-access-card">
 
-                    <div class="quick-icon quick-icon-blue">
-                        <i class="fas fa-user-plus"></i>
-                    </div>
+                        <div class="quick-icon quick-icon-blue">
+                            <i class="fas fa-user-plus"></i>
+                        </div>
 
-                    <div class="quick-card-content">
-                        <h4>Registrar cliente</h4>
+                        <div class="quick-card-content">
+                            <h4>Registrar cliente</h4>
 
-                        <p>
-                            Agrega un nuevo cliente al sistema.
-                        </p>
+                            <p>
+                                Agrega un nuevo cliente al sistema.
+                            </p>
 
-                        <span class="quick-card-link">
-                            Nuevo cliente
-                            <i class="fas fa-arrow-right"></i>
-                        </span>
-                    </div>
-                </a>
+                            <span class="quick-card-link">
+                                Nuevo cliente
+                                <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </div>
+                    </a>
+                }
 
                 <!-- DISPOSITIVO -->
                 <a asp-controller="Dispositivos"
@@ -275,27 +339,47 @@
                 </a>
             </div>
 
-            <div class="dashboard-info-card">
+            <div class="dashboard-info-card dashboard-recent-card">
                 <div class="info-card-heading">
                     <div class="info-card-icon info-purple">
-                        <i class="fas fa-magnifying-glass"></i>
+                        <i class="fas fa-clock-rotate-left"></i>
                     </div>
 
                     <div>
-                        <h4>Consulta de reparaciones</h4>
-                        <p>Accede a la página de seguimiento por código.</p>
+                        <h4>Actividad reciente</h4>
+                        <p>Últimas reparaciones ingresadas al taller.</p>
                     </div>
                 </div>
 
-                <a asp-controller="ConsultaReparacion"
-                   asp-action="Index"
-                   class="info-card-button">
-                    Abrir seguimiento
-                    <i class="fas fa-arrow-right"></i>
-                </a>
+                @if (ViewBag.ReparacionesRecientes is IEnumerable<sistema_reparacion_telefonos.Models.Reparacion> recientes && recientes.Any())
+                {
+                    <div class="dashboard-recent-list">
+                        @foreach (var reparacion in recientes)
+                        {
+                            <a asp-controller="Reparaciones"
+                               asp-action="Details"
+                               asp-route-id="@reparacion.Id"
+                               class="dashboard-recent-item">
+                                <span class="recent-device-icon">
+                                    <i class="fas fa-mobile-screen-button"></i>
+                                </span>
+                                <span class="recent-item-info">
+                                    <strong>@(reparacion.Dispositivo?.Marca ?? "Dispositivo") @(reparacion.Dispositivo?.Modelo ?? "")</strong>
+                                    <small>@(reparacion.Dispositivo?.Cliente?.Nombre ?? "Cliente") · @reparacion.FechaIngreso.ToString("dd/MM/yyyy HH:mm")</small>
+                                </span>
+                                <span class="recent-status">@reparacion.Estado</span>
+                            </a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="dashboard-empty-recent">Aún no hay reparaciones registradas.</p>
+                }
             </div>
 
         </section>
+
     }
     else
     {
@@ -313,20 +397,12 @@
                 de seguimiento que recibiste cuando registraste la reparación.
             </p>
 
-            <a asp-controller="ConsultaReparacion"
-               asp-action="Index"
-               class="dashboard-new-button">
-                <i class="fas fa-magnifying-glass"></i>
-                Consultar estado
-            </a>
-
             @if (User.IsInRole("Cliente"))
             {
                 <a asp-controller="MiPanel"
                    asp-action="Index"
                    class="client-panel-link">
-                    También puedes consultar tus dispositivos y reparaciones
-                    desde Mi panel.
+                    Ver mis dispositivos y reparaciones en Mi panel.
                 </a>
             }
 

@@ -1,0 +1,33 @@
+@model sistema_reparacion_telefonos.Models.TecnicoViewModel
+
+@{
+    ViewData["Title"] = "Registrar técnico";
+}
+
+<div class="container mt-4">
+    <h1>Registrar técnico</h1>
+    <p>Se creará una cuenta con el rol de técnico.</p>
+    <form asp-action="Crear" method="post" class="row g-3">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <div class="col-md-6">
+            <label asp-for="Correo" class="form-label"></label>
+            <input asp-for="Correo" type="email" class="form-control" autocomplete="email" />
+            <span asp-validation-for="Correo" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Telefono" class="form-label">Teléfono de WhatsApp</label>
+            <input asp-for="Telefono" type="tel" class="form-control" autocomplete="tel" placeholder="+1 809 555 0100" />
+            <span asp-validation-for="Telefono" class="text-danger"></span>
+            <small class="form-text text-muted">Incluye el código del país para que el cliente pueda contactarte.</small>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Contrasena" class="form-label">Contraseña inicial</label>
+            <input asp-for="Contrasena" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Contrasena" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">Crear técnico</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>

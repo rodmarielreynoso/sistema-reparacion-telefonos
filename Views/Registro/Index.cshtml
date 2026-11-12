@@ -130,6 +130,10 @@
 
                     </form>
 
+                    @await Html.PartialAsync(
+                        "_ExternalLoginButtons",
+                        ViewBag.ExternalProviders as string[] ?? Array.Empty<string>())
+
                     <hr />
 
                     <div class="text-center">

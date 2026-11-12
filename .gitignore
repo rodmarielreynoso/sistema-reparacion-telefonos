@@ -428,3 +428,5 @@ FodyWeavers.xsd
 #*.lscache
 
 /%SystemDrive%/
+
+App_Data/Backups/*.bak

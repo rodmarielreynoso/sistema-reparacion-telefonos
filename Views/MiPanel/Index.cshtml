@@ -33,6 +33,42 @@
     }
     else
     {
+        @if (TempData["MensajePerfil"] is string mensajePerfil)
+        {
+            <div class="alert alert-success" role="status">@mensajePerfil</div>
+        }
+
+        @if (TempData["MensajePago"] is string mensajePago)
+        {
+            <div class="alert alert-info" role="status">@mensajePago</div>
+        }
+
+        <section class="panel-section">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                @if (!string.IsNullOrWhiteSpace(Model.Cliente?.FotoPerfilUrl))
+                {
+                    <img src="@Model.Cliente.FotoPerfilUrl"
+                         alt="Foto de perfil"
+                         class="rounded-circle"
+                         style="width: 88px; height: 88px; object-fit: cover;" />
+                }
+                else
+                {
+                    <div class="rounded-circle bg-light d-flex align-items-center justify-content-center"
+                         style="width: 88px; height: 88px;">
+                        <i class="fas fa-user fa-2x text-secondary"></i>
+                    </div>
+                }
+                <div>
+                    <h2 class="h4 mb-1">@Model.Cliente?.Nombre</h2>
+                    <p class="text-muted mb-2">Administra tus datos de contacto y foto.</p>
+                    <a asp-action="EditarPerfil" class="btn btn-outline-primary">
+                        Editar mi perfil
+                    </a>
+                </div>
+            </div>
+        </section>
+
         <!-- MIS DISPOSITIVOS -->
         <section class="panel-section">
 
@@ -117,27 +153,19 @@
                                 <th>PROBLEMA</th>
                                 <th>DIAGNÓSTICO</th>
                                 <th>ESTADO</th>
-                                <th>PROGRESO</th>
+                                <th>TÉCNICO</th>
                                 <th>PRECIO</th>
+                                <th>PAGADO</th>
+                                <th>SALDO</th>
+                                <th>ESTADO DE PAGO</th>
                                 <th>INGRESO</th>
-                                <th>ENTREGA</th>
+                                <th></th>
                             </tr>
                         </thead>
 
                         <tbody>
                             @foreach (var reparacion in Model.Reparaciones)
                             {
-                                var estado = reparacion.Estado?.Trim() ?? "";
-
-                                var progreso = estado switch
-                                {
-                                    "Recibido" => 25,
-                                    "En reparación" => 50,
-                                    "Reparado" => 75,
-                                    "Entregado" => 100,
-                                    _ => 0
-                                };
-
                                 <tr>
                                     <td>
                                         <span class="panel-code">
@@ -164,49 +192,249 @@
                                     </td>
 
                                     <td>
-                                        <span class="panel-status">
-                                            <i class="fas fa-circle me-2"
-                                               style="font-size: 7px;"></i>
-                                            @estado
-                                        </span>
+                                        <strong>@reparacion.Estado</strong>
+                                        @if (reparacion.Historial.Any())
+                                        {
+                                            <small class="d-block text-muted">
+                                                @reparacion.Historial.OrderByDescending(h => h.Fecha).First().Fecha.ToString("dd/MM/yyyy HH:mm")
+                                            </small>
+                                        }
                                     </td>
 
                                     <td>
-                                        <div class="panel-progress">
-                                            <div class="panel-progress-bar"
-                                                 style="width: @(progreso)%;"
-                                                 role="progressbar"
-                                                 aria-valuenow="@progreso"
-                                                 aria-valuemin="0"
-                                                 aria-valuemax="100">
-                                            </div>
-                                        </div>
-
-                                        <span class="panel-progress-label">
-                                            @progreso% completado
-                                        </span>
+                                        @if (reparacion.TecnicoResponsable is { } tecnico)
+                                        {
+                                            <span>@tecnico.Email</span>
+                                            var whatsapp = System.Text.RegularExpressions.Regex.Replace(
+                                                tecnico.PhoneNumber ?? string.Empty,
+                                                @"\D",
+                                                string.Empty);
+                                            if (whatsapp.Length >= 8)
+                                            {
+                                                var mensaje = Uri.EscapeDataString(
+                                                    $"Hola, consulto sobre la reparación {reparacion.CodigoSeguimiento}.");
+                                                <a class="btn btn-sm btn-outline-success d-block mt-1"
+                                                   href="https://wa.me/@whatsapp?text=@mensaje"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer">
+                                                    <i class="fab fa-whatsapp me-1"></i>Contactar técnico
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <small class="d-block text-muted">WhatsApp no configurado</small>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span>Por asignar</span>
+                                        }
                                     </td>
 
                                     <td>
                                         <strong>
-                                            @reparacion.Precio.ToString("N2")
+                                            @(reparacion.Factura?.CodigoMoneda ?? "DOP")
+                                            @reparacion.TotalACobrar.ToString("N2")
                                         </strong>
                                     </td>
+
+                                    <td>@reparacion.TotalPagado.ToString("N2")</td>
+                                    <td>@reparacion.SaldoPendiente.ToString("N2")</td>
+                                    <td>@reparacion.EstadoPago</td>
 
                                     <td>
                                         @reparacion.FechaIngreso.ToString("dd/MM/yyyy HH:mm")
                                     </td>
 
                                     <td>
-                                        @(reparacion.FechaEntrega.HasValue
-                                            ? reparacion.FechaEntrega.Value.ToString("dd/MM/yyyy HH:mm")
-                                            : "Pendiente")
+                                        <a asp-controller="Pagos"
+                                           asp-action="Historial"
+                                           asp-route-id="@reparacion.Id"
+                                           class="btn btn-sm btn-outline-primary">
+                                            Pagos
+                                        </a>
+                                        @if (reparacion.SaldoPendiente > 0 &&
+                                            !Model.SolicitudesPago.Any(s =>
+                                                s.ReparacionId == reparacion.Id &&
+                                                s.Estado == "Pendiente"))
+                                        {
+                                            <a asp-controller="Pagos"
+                                               asp-action="Solicitar"
+                                               asp-route-id="@reparacion.Id"
+                                               class="btn btn-sm btn-success">
+                                                Solicitar pago
+                                            </a>
+                                        }
+                                        else if (Model.SolicitudesPago.Any(s =>
+                                            s.ReparacionId == reparacion.Id &&
+                                            s.Estado == "Pendiente"))
+                                        {
+                                            <span class="badge bg-warning text-dark">Solicitud pendiente</span>
+                                        }
                                     </td>
                                 </tr>
                             }
                         </tbody>
                     </table>
                 </div>
+            }
+        </section>
+
+        <section class="panel-section">
+            <div class="panel-section-heading">
+                <div class="panel-section-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div>
+                    <h2>Mis solicitudes de pago</h2>
+                    <p>Consulta el resultado de las solicitudes enviadas al técnico.</p>
+                </div>
+            </div>
+            @if (Model.SolicitudesPago.Any())
+            {
+                <div class="panel-table-wrap">
+                    <table class="panel-table">
+                        <thead><tr><th>FECHA</th><th>REPARACIÓN</th><th>FORMA</th><th>MONTO</th><th>REFERENCIA</th><th>ESTADO</th></tr></thead>
+                        <tbody>
+                            @foreach (var solicitud in Model.SolicitudesPago.OrderByDescending(s => s.FechaSolicitud))
+                            {
+                                <tr>
+                                    <td>@solicitud.FechaSolicitud.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@solicitud.Reparacion?.CodigoSeguimiento</td>
+                                    <td>@solicitud.FormaPago?.Nombre</td>
+                                    <td>@solicitud.Monto.ToString("N2")</td>
+                                    <td>@solicitud.Referencia</td>
+                                    <td>
+                                        @solicitud.Estado
+                                        @if (!string.IsNullOrWhiteSpace(solicitud.NotaRevision))
+                                        {
+                                            <small class="d-block text-muted">@solicitud.NotaRevision</small>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="panel-alert">Todavía no has enviado solicitudes de pago.</div>
+            }
+        </section>
+
+        <section class="panel-section">
+            <div class="panel-section-heading">
+                <div class="panel-section-icon">
+                    <i class="fas fa-credit-card"></i>
+                </div>
+                <div>
+                    <h2>Formas de pago aceptadas</h2>
+                    <p>
+                        Para pagar, selecciona «Solicitar pago» en la reparación correspondiente
+                        y elige una de estas opciones.
+                    </p>
+                </div>
+            </div>
+            <div class="alert alert-info">
+                La solicitud registra el método y el monto para que el técnico verifique el pago.
+                No se realiza un cargo bancario automático; no compartas números completos de tarjeta
+                ni códigos de seguridad.
+            </div>
+            @if (Model.FormasPago.Any())
+            {
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var formaPago in Model.FormasPago)
+                    {
+                        <span class="badge bg-light text-dark border p-2">@formaPago.Nombre</span>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="panel-alert">El negocio no tiene formas de pago activas publicadas.</div>
+            }
+        </section>
+
+        <section class="panel-section">
+            <div class="panel-section-heading">
+                <div class="panel-section-icon">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                </div>
+                <div>
+                    <h2>Mis facturas</h2>
+                    <p>Consulta y descarga las facturas de tus reparaciones.</p>
+                </div>
+            </div>
+            @if (Model.Facturas.Any())
+            {
+                <div class="panel-table-wrap">
+                    <table class="panel-table">
+                        <thead>
+                            <tr><th>FACTURA</th><th>FECHA</th><th>TOTAL</th><th>ESTADO</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var factura in Model.Facturas)
+                            {
+                                <tr>
+                                    <td>@factura.NumeroFactura</td>
+                                    <td>@factura.FechaEmision.ToString("dd/MM/yyyy")</td>
+                                    <td>@factura.CodigoMoneda @factura.Total.ToString("N2")</td>
+                                    <td>@factura.EstadoPago</td>
+                                    <td>
+                                        <a asp-controller="Facturas" asp-action="Detalles" asp-route-id="@factura.Id" class="btn btn-sm btn-outline-primary">Ver</a>
+                                        <a asp-controller="Facturas" asp-action="Pdf" asp-route-id="@factura.Id" class="btn btn-sm btn-outline-secondary">PDF</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="panel-alert">Todavía no tienes facturas emitidas.</div>
+            }
+        </section>
+
+        <section class="panel-section">
+            <div class="panel-section-heading">
+                <div class="panel-section-icon">
+                    <i class="fas fa-receipt"></i>
+                </div>
+                <div>
+                    <h2>Mis recibos</h2>
+                    <p>Consulta y descarga los comprobantes de tus pagos.</p>
+                </div>
+            </div>
+            @if (Model.Recibos.Any())
+            {
+                <div class="panel-table-wrap">
+                    <table class="panel-table">
+                        <thead>
+                            <tr><th>RECIBO</th><th>FECHA</th><th>FORMA DE PAGO</th><th>MONTO</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var recibo in Model.Recibos)
+                            {
+                                <tr>
+                                    <td>@recibo.NumeroRecibo</td>
+                                    <td>@recibo.FechaEmision.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@recibo.FormaPago</td>
+                                    <td>@recibo.CodigoMoneda @recibo.Monto.ToString("N2")</td>
+                                    <td>
+                                        <a asp-controller="Recibos" asp-action="Detalles" asp-route-id="@recibo.Id" class="btn btn-sm btn-outline-primary">Ver</a>
+                                        <a asp-controller="Recibos" asp-action="Pdf" asp-route-id="@recibo.Id" class="btn btn-sm btn-outline-secondary">PDF</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="panel-alert">Todavía no tienes recibos registrados.</div>
             }
         </section>
     }
