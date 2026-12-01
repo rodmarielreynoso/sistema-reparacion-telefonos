@@ -242,9 +242,10 @@ namespace sistema_reparacion_telefonos.Controllers
                 return RedirectToAction(nameof(Login));
             }
 
+            var normalizedEmail = email.ToUpperInvariant();
             var existingClient = await _context.Clientes
                 .FirstOrDefaultAsync(cliente =>
-                    cliente.Correo == email &&
+                    cliente.Correo.ToUpper() == normalizedEmail &&
                     cliente.IdentityUserId == null);
 
             try

@@ -78,6 +78,7 @@ namespace sistema_reparacion_telefonos.Controllers
         }
 
         // GET: Clientes/Edit/5
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -111,6 +112,7 @@ namespace sistema_reparacion_telefonos.Controllers
         }
 
         // POST: Clientes/Edit/5
+        [Authorize(Roles = "Administrador")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Cliente cliente)

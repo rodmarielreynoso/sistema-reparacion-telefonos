@@ -21,19 +21,9 @@ namespace sistema_reparacion_telefonos.Controllers
             _context = context;
         }
 
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> Index()
         {
-            if (!User.IsInRole("Administrador"))
-            {
-                var tecnicoId = _userManager.GetUserId(User);
-                if (tecnicoId == null)
-                {
-                    return Challenge();
-                }
-
-                return RedirectToAction(nameof(Historial), new { id = tecnicoId });
-            }
-
             var tecnicos = await _userManager.GetUsersInRoleAsync("Tecnico");
             var usuarioActualId = _userManager.GetUserId(User);
             var esAdministrador = User.IsInRole("Administrador");
@@ -48,6 +38,93 @@ namespace sistema_reparacion_telefonos.Controllers
                 .ToDictionaryAsync(g => g.TecnicoId, g => g.Total);
 
             return View(tecnicos.OrderBy(t => t.Email).ToList());
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Perfil()
+        {
+            var usuarioActualId = _userManager.GetUserId(User);
+            if (usuarioActualId == null)
+            {
+                return Challenge();
+            }
+
+            var tecnico = await _userManager.FindByIdAsync(usuarioActualId);
+            if (tecnico == null ||
+                !await _userManager.IsInRoleAsync(tecnico, "Tecnico"))
+            {
+                return Forbid();
+            }
+
+            var perfil = await _context.PerfilesTecnicos
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.TecnicoId == tecnico.Id);
+
+            return View(new EditarPerfilTecnicoViewModel
+            {
+                Correo = tecnico.Email ?? string.Empty,
+                Telefono = tecnico.PhoneNumber ?? string.Empty,
+                Especialidad = perfil?.Especialidad ?? string.Empty,
+                AniosExperiencia = perfil?.AniosExperiencia,
+                Certificaciones = perfil?.Certificaciones,
+                Biografia = perfil?.Biografia,
+                Horario = perfil?.Horario
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Perfil(EditarPerfilTecnicoViewModel model)
+        {
+            var usuarioActualId = _userManager.GetUserId(User);
+            if (usuarioActualId == null)
+            {
+                return Challenge();
+            }
+
+            var tecnico = await _userManager.FindByIdAsync(usuarioActualId);
+            if (tecnico == null ||
+                !await _userManager.IsInRoleAsync(tecnico, "Tecnico"))
+            {
+                return Forbid();
+            }
+
+            model.Correo = tecnico.Email ?? string.Empty;
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var resultadoTelefono = await _userManager.SetPhoneNumberAsync(
+                tecnico,
+                model.Telefono.Trim());
+            if (!resultadoTelefono.Succeeded)
+            {
+                foreach (var error in resultadoTelefono.Errors)
+                {
+                    ModelState.AddModelError(string.Empty, error.Description);
+                }
+
+                return View(model);
+            }
+
+            var perfil = await _context.PerfilesTecnicos
+                .FirstOrDefaultAsync(p => p.TecnicoId == tecnico.Id);
+            if (perfil == null)
+            {
+                perfil = new PerfilTecnico { TecnicoId = tecnico.Id };
+                _context.PerfilesTecnicos.Add(perfil);
+            }
+
+            perfil.Especialidad = model.Especialidad.Trim();
+            perfil.AniosExperiencia = model.AniosExperiencia;
+            perfil.Certificaciones = model.Certificaciones?.Trim();
+            perfil.Biografia = model.Biografia?.Trim();
+            perfil.Horario = model.Horario?.Trim();
+
+            await _context.SaveChangesAsync();
+            TempData["MensajeTecnico"] = "Tu perfil se actualizó correctamente.";
+            return RedirectToAction(nameof(Perfil));
         }
 
         [HttpGet]
@@ -256,7 +333,7 @@ namespace sistema_reparacion_telefonos.Controllers
             {
                 TempData["ErrorTecnico"] =
                     "Escribe un número de teléfono válido para WhatsApp.";
-                return RedirectToAction(nameof(Index));
+                return RedirigirTrasActualizarTelefono();
             }
 
             var tecnico = await _userManager.FindByIdAsync(model.TecnicoId);
@@ -273,11 +350,11 @@ namespace sistema_reparacion_telefonos.Controllers
                 TempData["ErrorTecnico"] = string.Join(
                     " ",
                     resultado.Errors.Select(error => error.Description));
-                return RedirectToAction(nameof(Index));
+                return RedirigirTrasActualizarTelefono();
             }
 
             TempData["MensajeTecnico"] = "Teléfono de WhatsApp actualizado.";
-            return RedirectToAction(nameof(Index));
+            return RedirigirTrasActualizarTelefono();
         }
 
         public async Task<IActionResult> Historial(string id)
@@ -322,5 +399,11 @@ namespace sistema_reparacion_telefonos.Controllers
 
             return View(reparaciones);
         }
+
+        private IActionResult RedirigirTrasActualizarTelefono() =>
+            RedirectToAction(
+                User.IsInRole("Administrador")
+                    ? nameof(Index)
+                    : nameof(Perfil));
     }
 }

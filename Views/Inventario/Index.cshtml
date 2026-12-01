@@ -80,16 +80,20 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <div class="inventory-actions">
+                                    <div class="table-action-icons">
                                         <a asp-action="Editar"
                                            asp-route-id="@repuesto.Id"
-                                           class="btn btn-sm btn-outline-secondary">
-                                            <i class="fas fa-pen"></i> Editar
+                                           class="table-action-icon table-action-warning"
+                                           title="Editar"
+                                           aria-label="Editar">
+                                            <i class="fas fa-pen"></i>
                                         </a>
                                         <a asp-action="AgregarStock"
                                            asp-route-id="@repuesto.Id"
-                                           class="btn btn-sm btn-outline-primary">
-                                            <i class="fas fa-plus"></i> Entrada
+                                           class="table-action-icon table-action-primary"
+                                           title="Agregar entrada"
+                                           aria-label="Agregar entrada">
+                                            <i class="fas fa-plus"></i>
                                         </a>
                                     </div>
                                 </td>

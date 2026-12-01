@@ -15,6 +15,9 @@ namespace sistema_reparacion_telefonos.Models
 
         public int FormaPagoId { get; set; }
 
+        [StringLength(100)]
+        public string? ComprobanteArchivo { get; set; }
+
         public Reparacion? Reparacion { get; set; }
 
         public FormaPago? FormaPago { get; set; }

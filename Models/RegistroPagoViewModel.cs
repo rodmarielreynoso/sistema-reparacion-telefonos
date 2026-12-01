@@ -9,5 +9,7 @@ namespace sistema_reparacion_telefonos.Models
 
         [Range(1, int.MaxValue, ErrorMessage = "Selecciona una forma de pago.")]
         public int FormaPagoId { get; set; }
+
+        public IFormFile? Comprobante { get; set; }
     }
 }

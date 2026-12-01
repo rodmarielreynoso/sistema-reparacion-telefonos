@@ -14,8 +14,8 @@
                 <div class="card-body p-4">
                     <p class="text-center text-muted mb-4">
                         Consulta el estado de la reparación de tu dispositivo
-                        utilizando tu código de seguimiento y el teléfono
-                        registrado.
+                        con tu código de seguimiento o el teléfono registrado.
+                        Si buscas por teléfono, se mostrará la reparación más reciente.
                     </p>
 
                     @if (ViewBag.Mensaje != null)
@@ -31,32 +31,17 @@
 
                         @Html.AntiForgeryToken()
 
-                        <div class="mb-3">
-                            <label for="codigoSeguimiento"
-                                   class="form-label">
-                                Código de seguimiento
-                            </label>
-
-                            <input type="text"
-                                   id="codigoSeguimiento"
-                                   name="codigoSeguimiento"
-                                   class="form-control"
-                                   placeholder="Ej. REP-7A34108597ED"
-                                   maxlength="50"
-                                   required />
-                        </div>
-
                         <div class="mb-4">
-                            <label for="telefono" class="form-label">
-                                Teléfono registrado
+                            <label for="criterioBusqueda" class="form-label">
+                                Código de seguimiento o teléfono
                             </label>
-
-                            <input type="tel"
-                                   id="telefono"
-                                   name="telefono"
+                            <input type="text"
+                                   id="criterioBusqueda"
+                                   name="criterioBusqueda"
+                                   value="@ViewBag.CriterioBusqueda"
                                    class="form-control"
-                                   placeholder="Introduce tu teléfono"
-                                   maxlength="30"
+                                   placeholder="Ej. REP-7A34108597ED o tu teléfono"
+                                   maxlength="50"
                                    required />
                         </div>
 

@@ -26,6 +26,9 @@ namespace sistema_reparacion_telefonos.Models
         [StringLength(100)]
         public string? Referencia { get; set; }
 
+        [StringLength(100)]
+        public string? ComprobanteArchivo { get; set; }
+
         [Required]
         [StringLength(20)]
         public string Estado { get; set; } = "Pendiente";

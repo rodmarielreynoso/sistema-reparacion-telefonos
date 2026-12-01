@@ -1,0 +1,26 @@
+@model sistema_reparacion_telefonos.Models.EstadoReparacionViewModel
+
+@{
+    ViewData["Title"] = "Cambiar estado";
+}
+
+<div class="container mt-4">
+    <h1>Cambiar estado de la reparación</h1>
+    <p class="text-muted">Solo puedes actualizar el estado; los demás datos de la reparación no se modifican.</p>
+
+    <form asp-action="CambiarEstado" asp-route-id="@Model.Id" method="post" class="col-md-6">
+        <input asp-for="Id" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="mb-3">
+            <label asp-for="Estado" class="form-label"></label>
+            <select asp-for="Estado" class="form-select">
+                <option value="Recibido">Recibido</option>
+                <option value="En reparación">En reparación</option>
+                <option value="Reparado">Reparado</option>
+            </select>
+            <span asp-validation-for="Estado" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Guardar estado</button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+</div>

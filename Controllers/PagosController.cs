@@ -13,16 +13,19 @@ namespace sistema_reparacion_telefonos.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<IdentityUser> _userManager;
+        private readonly IWebHostEnvironment _environment;
 
         public PagosController(
             ApplicationDbContext context,
-            UserManager<IdentityUser> userManager)
+            UserManager<IdentityUser> userManager,
+            IWebHostEnvironment environment)
         {
             _context = context;
             _userManager = userManager;
+            _environment = environment;
         }
 
-        [Authorize(Roles = "Administrador,Tecnico")]
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> Index()
         {
             var esAdministrador = User.IsInRole("Administrador");
@@ -70,13 +73,32 @@ namespace sistema_reparacion_telefonos.Controllers
                 .ThenByDescending(s => s.FechaSolicitud)
                 .ToListAsync();
 
+            IQueryable<ReciboPago> consultaRecibos = _context.RecibosPago;
+            if (!esAdministrador)
+            {
+                consultaRecibos = consultaRecibos.Where(r =>
+                    r.Pago != null &&
+                    r.Pago.Reparacion != null &&
+                    r.Pago.Reparacion.TecnicoResponsableId == userId &&
+                    r.Pago.Reparacion.Dispositivo != null &&
+                    r.Pago.Reparacion.Dispositivo.Cliente != null &&
+                    r.Pago.Reparacion.Dispositivo.Cliente.TecnicoResponsableId == userId);
+            }
+
+            var recibos = await consultaRecibos
+                .AsNoTracking()
+                .OrderByDescending(r => r.FechaEmision)
+                .ToListAsync();
+
             return View(new GestionPagosViewModel
             {
                 Pagos = pagos,
-                Solicitudes = solicitudes
+                Solicitudes = solicitudes,
+                Recibos = recibos
             });
         }
 
+        [Authorize(Roles = "Administrador,Cliente")]
         public async Task<IActionResult> Historial(int id)
         {
             var esAdministrador = User.IsInRole("Administrador");
@@ -208,6 +230,15 @@ namespace sistema_reparacion_telefonos.Controllers
                 return View(model);
             }
 
+            if (!await ValidarComprobanteTransferenciaAsync(
+                formaPago,
+                model.Comprobante))
+            {
+                await transaction.RollbackAsync();
+                await PrepararSolicitudConErroresAsync(model, userId);
+                return View(model);
+            }
+
             var saldoDisponible = await ObtenerSaldoDisponibleParaSolicitudesAsync(reparacion);
             if (await _context.SolicitudesPagoCliente.AnyAsync(s =>
                 s.ReparacionId == reparacion.Id && s.Estado == "Pendiente"))
@@ -231,7 +262,7 @@ namespace sistema_reparacion_telefonos.Controllers
                 return View(model);
             }
 
-            _context.SolicitudesPagoCliente.Add(new SolicitudPagoCliente
+            var solicitud = new SolicitudPagoCliente
             {
                 ReparacionId = reparacion.Id,
                 FormaPagoId = formaPago.Id,
@@ -240,7 +271,14 @@ namespace sistema_reparacion_telefonos.Controllers
                 Referencia = model.Referencia?.Trim(),
                 Estado = "Pendiente",
                 FechaSolicitud = DateTime.Now
-            });
+            };
+            if (model.Comprobante is { Length: > 0 })
+            {
+                solicitud.ComprobanteArchivo =
+                    await GuardarComprobanteAsync(model.Comprobante);
+            }
+
+            _context.SolicitudesPagoCliente.Add(solicitud);
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -250,7 +288,7 @@ namespace sistema_reparacion_telefonos.Controllers
             return RedirectToAction(nameof(Historial), new { id = reparacion.Id });
         }
 
-        [Authorize(Roles = "Administrador,Tecnico")]
+        [Authorize(Roles = "Administrador")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RevisarSolicitud(
@@ -326,6 +364,7 @@ namespace sistema_reparacion_telefonos.Controllers
                     solicitud.FormaPago,
                     solicitud.Monto,
                     totalPagado);
+                pago.ComprobanteArchivo = solicitud.ComprobanteArchivo;
                 solicitud.PagoId = pago.Id;
                 solicitud.Estado = "Aprobada";
             }
@@ -346,7 +385,7 @@ namespace sistema_reparacion_telefonos.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        [Authorize(Roles = "Administrador,Tecnico")]
+        [Authorize(Roles = "Administrador")]
         [HttpGet]
         public async Task<IActionResult> Registrar(int id)
         {
@@ -386,7 +425,7 @@ namespace sistema_reparacion_telefonos.Controllers
             return View(new RegistroPagoViewModel());
         }
 
-        [Authorize(Roles = "Administrador,Tecnico")]
+        [Authorize(Roles = "Administrador")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Registrar(
@@ -464,15 +503,58 @@ namespace sistema_reparacion_telefonos.Controllers
                 return await MostrarFormularioConErroresAsync(id, model);
             }
 
+            if (!await ValidarComprobanteTransferenciaAsync(
+                formaPago,
+                model.Comprobante))
+            {
+                await transaction.RollbackAsync();
+                return await MostrarFormularioConErroresAsync(id, model);
+            }
+
             var pago = await CrearPagoYReciboAsync(
                 reparacion,
                 formaPago,
                 model.Monto,
                 totalPagado);
+            if (model.Comprobante is { Length: > 0 })
+            {
+                pago.ComprobanteArchivo =
+                    await GuardarComprobanteAsync(model.Comprobante);
+                await _context.SaveChangesAsync();
+            }
+
             await transaction.CommitAsync();
 
             TempData["MensajePago"] = $"Pago registrado. Recibo REC-{pago.Id:D8} creado.";
             return RedirectToAction(nameof(Historial), new { id });
+        }
+
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> ComprobanteSolicitud(int id)
+        {
+            var solicitud = await _context.SolicitudesPagoCliente
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.Id == id);
+            if (solicitud == null)
+            {
+                return NotFound();
+            }
+
+            return DescargarComprobante(solicitud.ComprobanteArchivo);
+        }
+
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> ComprobantePago(int id)
+        {
+            var pago = await _context.Pagos
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == id);
+            if (pago == null)
+            {
+                return NotFound();
+            }
+
+            return DescargarComprobante(pago.ComprobanteArchivo);
         }
 
         private async Task<IActionResult> MostrarFormularioConErroresAsync(
@@ -590,6 +672,117 @@ namespace sistema_reparacion_telefonos.Controllers
                 .ToListAsync();
             ViewBag.FormasPago = formasPago;
             return formasPago;
+        }
+
+        private async Task<bool> ValidarComprobanteTransferenciaAsync(
+            FormaPago formaPago,
+            IFormFile? comprobante)
+        {
+            var esTransferencia = formaPago.Nombre.Contains(
+                "transferencia",
+                StringComparison.OrdinalIgnoreCase);
+            var tieneArchivo = comprobante is { Length: > 0 };
+
+            if (esTransferencia && !tieneArchivo)
+            {
+                ModelState.AddModelError(
+                    nameof(RegistroPagoViewModel.Comprobante),
+                    "Adjunta el comprobante de la transferencia.");
+                return false;
+            }
+
+            if (!esTransferencia && tieneArchivo)
+            {
+                ModelState.AddModelError(
+                    nameof(RegistroPagoViewModel.Comprobante),
+                    "El comprobante solo se admite para pagos por transferencia.");
+                return false;
+            }
+
+            if (tieneArchivo &&
+                (comprobante!.Length > 5 * 1024 * 1024 ||
+                    !await TieneFormatoComprobanteValidoAsync(comprobante)))
+            {
+                ModelState.AddModelError(
+                    nameof(RegistroPagoViewModel.Comprobante),
+                    "El comprobante debe ser un PDF, PNG o JPG válido de hasta 5 MB.");
+                return false;
+            }
+
+            return true;
+        }
+
+        private async Task<bool> TieneFormatoComprobanteValidoAsync(
+            IFormFile archivo)
+        {
+            var extension = Path.GetExtension(archivo.FileName)
+                .ToLowerInvariant();
+            var encabezado = new byte[8];
+            await using var stream = archivo.OpenReadStream();
+            var leidos = await stream.ReadAsync(encabezado);
+
+            return extension switch
+            {
+                ".pdf" => leidos >= 5 &&
+                    encabezado.AsSpan(0, 5).SequenceEqual("%PDF-"u8),
+                ".png" => leidos >= 8 &&
+                    encabezado.AsSpan(0, 8).SequenceEqual(
+                        new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+                ".jpg" or ".jpeg" => leidos >= 3 &&
+                    encabezado[0] == 255 &&
+                    encabezado[1] == 216 &&
+                    encabezado[2] == 255,
+                _ => false
+            };
+        }
+
+        private async Task<string> GuardarComprobanteAsync(IFormFile archivo)
+        {
+            var extension = Path.GetExtension(archivo.FileName)
+                .ToLowerInvariant();
+            var nombre = $"{Guid.NewGuid():N}{extension}";
+            var directorio = Path.Combine(
+                _environment.ContentRootPath,
+                "App_Data",
+                "ComprobantesTransferencia");
+            Directory.CreateDirectory(directorio);
+
+            await using var stream = System.IO.File.Create(
+                Path.Combine(directorio, nombre));
+            await archivo.CopyToAsync(stream);
+
+            return nombre;
+        }
+
+        private IActionResult DescargarComprobante(string? nombre)
+        {
+            if (string.IsNullOrWhiteSpace(nombre))
+            {
+                return NotFound();
+            }
+
+            nombre = Path.GetFileName(nombre);
+            var extension = Path.GetExtension(nombre).ToLowerInvariant();
+            var contentType = extension switch
+            {
+                ".pdf" => "application/pdf",
+                ".png" => "image/png",
+                ".jpg" or ".jpeg" => "image/jpeg",
+                _ => null
+            };
+            if (contentType == null)
+            {
+                return NotFound();
+            }
+
+            var ruta = Path.Combine(
+                _environment.ContentRootPath,
+                "App_Data",
+                "ComprobantesTransferencia",
+                nombre);
+            return System.IO.File.Exists(ruta)
+                ? PhysicalFile(ruta, contentType, nombre)
+                : NotFound();
         }
 
         private async Task<Pago> CrearPagoYReciboAsync(

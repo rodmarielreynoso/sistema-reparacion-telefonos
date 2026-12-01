@@ -4,10 +4,11 @@
     ViewData["Title"] = "Pagos";
 }
 
-<div class="container mt-4">
-    <div class="mb-3">
+<div class="management-page">
+    <div class="management-header">
         <div>
-            <h1>Pagos registrados</h1>
+            <span class="management-eyebrow">GESTIÓN FINANCIERA</span>
+            <h2>Pagos y recibos</h2>
             <p class="text-muted">Revisa las solicitudes de pago de clientes y el historial de cobros.</p>
         </div>
     </div>
@@ -33,7 +34,7 @@
                 <div class="table-responsive">
                     <table class="table table-striped align-middle">
                         <thead>
-                            <tr><th>Fecha</th><th>Cliente</th><th>Reparación</th><th>Forma</th><th>Monto</th><th>Referencia</th><th>Estado</th><th>Revisión</th></tr>
+                            <tr><th>Fecha</th><th>Cliente</th><th>Reparación</th><th>Forma</th><th>Monto</th><th>Referencia</th><th>Comprobante</th><th>Estado</th><th>Revisión</th></tr>
                         </thead>
                         <tbody>
                             @foreach (var solicitud in Model.Solicitudes)
@@ -45,6 +46,17 @@
                                     <td>@solicitud.FormaPago?.Nombre</td>
                                     <td>@solicitud.Monto.ToString("N2")</td>
                                     <td>@solicitud.Referencia</td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(solicitud.ComprobanteArchivo))
+                                        {
+                                            <a asp-action="ComprobanteSolicitud"
+                                               asp-route-id="@solicitud.Id"
+                                               target="_blank"
+                                               rel="noopener">
+                                                Ver comprobante
+                                            </a>
+                                        }
+                                    </td>
                                     <td>@solicitud.Estado</td>
                                     <td>
                                         @if (solicitud.Estado == "Pendiente")
@@ -53,8 +65,12 @@
                                                 <input type="hidden" name="id" value="@solicitud.Id" />
                                                 <input type="text" name="nota" maxlength="500" class="form-control form-control-sm" placeholder="Nota opcional" />
                                                 <div class="d-flex gap-1">
-                                                    <button type="submit" name="aprobar" value="true" class="btn btn-sm btn-success">Confirmar pago</button>
-                                                    <button type="submit" name="aprobar" value="false" class="btn btn-sm btn-outline-danger">Rechazar</button>
+                                                    <button type="submit" name="aprobar" value="true" class="table-action-icon table-action-success" title="Confirmar pago" aria-label="Confirmar pago">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                    <button type="submit" name="aprobar" value="false" class="table-action-icon table-action-danger" title="Rechazar" aria-label="Rechazar">
+                                                        <i class="fas fa-xmark"></i>
+                                                    </button>
                                                 </div>
                                             </form>
                                         }
@@ -73,6 +89,67 @@
                     </table>
                 </div>
             }
+
+            <section class="card mt-4 mb-4">
+                <div class="card-header"><h2 class="h5 mb-0">Recibos emitidos</h2></div>
+                <div class="card-body">
+                    @if (!Model.Recibos.Any())
+                    {
+                        <p class="text-muted mb-0">Todavía no hay recibos registrados.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Recibo</th>
+                                        <th>Fecha</th>
+                                        <th>Cliente</th>
+                                        <th>Reparación</th>
+                                        <th>Forma de pago</th>
+                                        <th class="text-end">Monto</th>
+                                        <th class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var recibo in Model.Recibos)
+                                    {
+                                        <tr>
+                                            <td><strong>@recibo.NumeroRecibo</strong></td>
+                                            <td>@recibo.FechaEmision.ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td>@recibo.NombreCliente</td>
+                                            <td>@recibo.CodigoSeguimiento</td>
+                                            <td>@recibo.FormaPago</td>
+                                            <td class="text-end">@recibo.CodigoMoneda @recibo.Monto.ToString("N2")</td>
+                                            <td>
+                                                <div class="table-action-icons">
+                                                    <a asp-controller="Recibos"
+                                                       asp-action="Detalles"
+                                                       asp-route-id="@recibo.Id"
+                                                       class="table-action-icon table-action-primary"
+                                                       title="Ver recibo"
+                                                       aria-label="Ver recibo">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <a asp-controller="Recibos"
+                                                       asp-action="Pdf"
+                                                       asp-route-id="@recibo.Id"
+                                                       class="table-action-icon table-action-danger"
+                                                       title="Descargar PDF"
+                                                       aria-label="Descargar PDF">
+                                                        <i class="fas fa-file-pdf"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </section>
         </div>
     </section>
 
@@ -92,6 +169,7 @@
                         <th>Cliente</th>
                         <th>Forma de pago</th>
                         <th class="text-end">Monto</th>
+                        <th>Comprobante</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -105,10 +183,23 @@
                             <td>@pago.FormaPago?.Nombre</td>
                             <td class="text-end">@pago.Monto.ToString("N2")</td>
                             <td>
+                                @if (!string.IsNullOrWhiteSpace(pago.ComprobanteArchivo))
+                                {
+                                    <a asp-action="ComprobantePago"
+                                       asp-route-id="@pago.Id"
+                                       target="_blank"
+                                       rel="noopener">
+                                        Ver comprobante
+                                    </a>
+                                }
+                            </td>
+                            <td>
                                 <a asp-action="Historial"
                                    asp-route-id="@pago.ReparacionId"
-                                   class="btn btn-sm btn-outline-primary">
-                                    Ver historial
+                                   class="table-action-icon table-action-primary"
+                                   title="Ver historial"
+                                   aria-label="Ver historial">
+                                    <i class="fas fa-clock-rotate-left"></i>
                                 </a>
                             </td>
                         </tr>

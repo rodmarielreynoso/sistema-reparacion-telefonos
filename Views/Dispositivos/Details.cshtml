@@ -42,10 +42,13 @@ ViewData["Title"] = "Detalles del dispositivo";
             Volver a la lista
         </a>
 
-        <a asp-action="Edit" asp-route-id="@Model.Id"
-           class="btn btn-primary">
-            Editar dispositivo
-        </a>
+        @if (User.IsInRole("Administrador"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id"
+               class="btn btn-primary">
+                Editar dispositivo
+            </a>
+        }
     </div>
 </div>
 

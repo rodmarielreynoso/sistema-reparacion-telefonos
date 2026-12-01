@@ -96,28 +96,22 @@
 
                     </a>
 
-                    <a class="sidebar-link"
-                       asp-controller="Pagos"
-                       asp-action="Index">
+                    @if (User.IsInRole("Administrador"))
+                    {
+                        <a class="sidebar-link"
+                           asp-controller="Pagos"
+                           asp-action="Index">
+                            <i class="fas fa-money-check-dollar"></i>
+                            <span>Pagos y recibos</span>
+                        </a>
 
-                        <i class="fas fa-money-bill-wave"></i>
-                        <span>Pagos</span>
-
-                    </a>
-
-                    <a class="sidebar-link"
-                       asp-controller="Tecnicos"
-                       asp-action="Index">
-                        <i class="fas fa-user-gear"></i>
-                        <span>Técnicos</span>
-                    </a>
-
-                    <a class="sidebar-link"
-                       asp-controller="Recibos"
-                       asp-action="Index">
-                        <i class="fas fa-receipt"></i>
-                        <span>Recibos</span>
-                    </a>
+                        <a class="sidebar-link"
+                           asp-controller="Tecnicos"
+                           asp-action="Index">
+                            <i class="fas fa-user-gear"></i>
+                            <span>Técnicos</span>
+                        </a>
+                    }
 
                 </div>
             }
@@ -153,6 +147,20 @@
                        asp-action="Index">
                         <i class="fas fa-database"></i>
                         <span>Copias de seguridad</span>
+                    </a>
+                </div>
+            }
+
+            @if (User.IsInRole("Tecnico"))
+            {
+                <div class="sidebar-section">
+                    <span class="sidebar-heading">MI ESPACIO</span>
+
+                    <a class="sidebar-link"
+                       asp-controller="Tecnicos"
+                       asp-action="Perfil">
+                        <i class="fas fa-user"></i>
+                        <span>Mi perfil</span>
                     </a>
                 </div>
             }

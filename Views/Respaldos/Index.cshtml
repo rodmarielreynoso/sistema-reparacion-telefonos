@@ -47,14 +47,18 @@
                             <td>@respaldo.Nombre</td>
                             <td>@respaldo.FechaCreacionUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
                             <td>@respaldo.TamanoLegible</td>
-                            <td class="d-flex gap-2">
-                                <a asp-action="Descargar" asp-route-nombre="@respaldo.Nombre" class="btn btn-sm btn-outline-primary">
-                                    Descargar
+                            <td>
+                                <div class="table-action-icons">
+                                <a asp-action="Descargar" asp-route-nombre="@respaldo.Nombre" class="table-action-icon table-action-primary" title="Descargar" aria-label="Descargar">
+                                    <i class="fas fa-download"></i>
                                 </a>
                                 <form asp-action="Verificar" method="post">
                                     <input type="hidden" name="nombre" value="@respaldo.Nombre" />
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Verificar</button>
+                                    <button type="submit" class="table-action-icon table-action-warning" title="Verificar" aria-label="Verificar">
+                                        <i class="fas fa-shield-halved"></i>
+                                    </button>
                                 </form>
+                                </div>
                             </td>
                         </tr>
                     }

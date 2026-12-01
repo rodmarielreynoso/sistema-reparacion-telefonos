@@ -262,7 +262,7 @@
                                                asp-action="Solicitar"
                                                asp-route-id="@reparacion.Id"
                                                class="btn btn-sm btn-success">
-                                                Solicitar pago
+                                                Reportar pago
                                             </a>
                                         }
                                         else if (Model.SolicitudesPago.Any(s =>
@@ -331,15 +331,15 @@
                 <div>
                     <h2>Formas de pago aceptadas</h2>
                     <p>
-                        Para pagar, selecciona «Solicitar pago» en la reparación correspondiente
-                        y elige una de estas opciones.
+                        Entrega efectivo en el negocio o paga con tarjeta de crédito o débito en
+                        la terminal AZUL. Después, selecciona «Reportar pago» para que el personal
+                        confirme el pago y emita tu recibo.
                     </p>
                 </div>
             </div>
             <div class="alert alert-info">
-                La solicitud registra el método y el monto para que el técnico verifique el pago.
-                No se realiza un cargo bancario automático; no compartas números completos de tarjeta
-                ni códigos de seguridad.
+                Los pagos en efectivo y con tarjeta se confirman en el negocio. No se realiza un
+                cargo en línea; nunca compartas números completos de tarjeta ni códigos de seguridad.
             </div>
             @if (Model.FormasPago.Any())
             {

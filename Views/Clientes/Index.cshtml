@@ -40,12 +40,17 @@
                 <td>@(cliente.TecnicoResponsable?.Email ?? "Sin asignar")</td>
             }
             <td>
-                <a asp-action="Edit" asp-route-id="@cliente.Id" class="btn btn-warning btn-sm">
-                    Editar
-                </a>
-                <a asp-action="Details" asp-route-id="@cliente.Id" class="btn btn-info btn-sm">
-                    Detalles
-                </a>
+                <div class="table-action-icons">
+                    <a asp-action="Details" asp-route-id="@cliente.Id" class="table-action-icon table-action-primary" title="Ver detalles" aria-label="Ver detalles">
+                        <i class="fas fa-eye"></i>
+                    </a>
+                    @if (User.IsInRole("Administrador"))
+                    {
+                        <a asp-action="Edit" asp-route-id="@cliente.Id" class="table-action-icon table-action-warning" title="Editar" aria-label="Editar">
+                            <i class="fas fa-pen"></i>
+                        </a>
+                    }
+                </div>
             </td>
         </tr>
     }

@@ -45,10 +45,18 @@ namespace sistema_reparacion_telefonos.Data
 
         public DbSet<SolicitudPagoCliente> SolicitudesPagoCliente { get; set; }
 
+        public DbSet<PerfilTecnico> PerfilesTecnicos { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // Configuración de las tablas de Identity
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<PerfilTecnico>()
+                .HasOne<IdentityUser>()
+                .WithOne()
+                .HasForeignKey<PerfilTecnico>(p => p.TecnicoId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<Cliente>()
                 .Property(c => c.Id)
@@ -400,9 +408,9 @@ namespace sistema_reparacion_telefonos.Data
             modelBuilder.Entity<FormaPago>().HasData(
                 new FormaPago { Id = 1, Nombre = "Efectivo", Activa = true },
                 new FormaPago { Id = 2, Nombre = "Transferencia bancaria", Activa = true },
-                new FormaPago { Id = 3, Nombre = "Tarjeta de débito", Activa = true },
-                new FormaPago { Id = 4, Nombre = "Tarjeta de crédito", Activa = true },
-                new FormaPago { Id = 5, Nombre = "Otro", Activa = true });
+                new FormaPago { Id = 3, Nombre = "Tarjeta de crédito o débito", Activa = true },
+                new FormaPago { Id = 4, Nombre = "Tarjeta de crédito", Activa = false },
+                new FormaPago { Id = 5, Nombre = "Otro", Activa = false });
 
             // Relación opcional entre clientes e Identity.
             modelBuilder.Entity<Cliente>()

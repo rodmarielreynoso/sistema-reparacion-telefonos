@@ -591,18 +591,18 @@ namespace sistema_reparacion_telefonos.Migrations
                         {
                             Id = 3,
                             Activa = true,
-                            Nombre = "Tarjeta de débito"
+                            Nombre = "Tarjeta de crédito o débito"
                         },
                         new
                         {
                             Id = 4,
-                            Activa = true,
+                            Activa = false,
                             Nombre = "Tarjeta de crédito"
                         },
                         new
                         {
                             Id = 5,
-                            Activa = true,
+                            Activa = false,
                             Nombre = "Otro"
                         });
                 });
@@ -749,6 +749,10 @@ namespace sistema_reparacion_telefonos.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ComprobanteArchivo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("FechaPago")
                         .HasColumnType("datetime2");
 
@@ -771,6 +775,37 @@ namespace sistema_reparacion_telefonos.Migrations
                     b.HasIndex("ReparacionId", "FechaPago");
 
                     b.ToTable("Pagos");
+                });
+
+            modelBuilder.Entity("sistema_reparacion_telefonos.Models.PerfilTecnico", b =>
+                {
+                    b.Property<string>("TecnicoId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("AniosExperiencia")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Biografia")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Certificaciones")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Especialidad")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Horario")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("TecnicoId");
+
+                    b.ToTable("PerfilesTecnicos");
                 });
 
             modelBuilder.Entity("sistema_reparacion_telefonos.Models.ReciboPago", b =>
@@ -1036,6 +1071,10 @@ namespace sistema_reparacion_telefonos.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("ComprobanteArchivo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1258,6 +1297,15 @@ namespace sistema_reparacion_telefonos.Migrations
                     b.Navigation("FormaPago");
 
                     b.Navigation("Reparacion");
+                });
+
+            modelBuilder.Entity("sistema_reparacion_telefonos.Models.PerfilTecnico", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithOne()
+                        .HasForeignKey("sistema_reparacion_telefonos.Models.PerfilTecnico", "TecnicoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("sistema_reparacion_telefonos.Models.ReciboPago", b =>

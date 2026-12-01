@@ -12,6 +12,22 @@ namespace sistema_reparacion_telefonos.Models
 
         public int ReparacionesPendientes { get; set; }
 
+        public int ClientesTotal { get; set; }
+
+        public int DispositivosTotal { get; set; }
+
+        public int ReparacionesTotal { get; set; }
+
+        public int PagosTotal { get; set; }
+
+        public int RecibosTotal { get; set; }
+
+        public int RepuestosTotal { get; set; }
+
+        public int RepuestosStockBajo { get; set; }
+
+        public int ConsumosRegistrados { get; set; }
+
         public List<IngresoDiarioViewModel> IngresosDiarios { get; set; } = new();
 
         public List<ReparacionesTecnicoViewModel> PorTecnico { get; set; } = new();

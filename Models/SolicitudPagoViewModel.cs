@@ -20,5 +20,7 @@ namespace sistema_reparacion_telefonos.Models
 
         [StringLength(100)]
         public string? Referencia { get; set; }
+
+        public IFormFile? Comprobante { get; set; }
     }
 }

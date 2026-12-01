@@ -9,7 +9,7 @@ using sistema_reparacion_telefonos.Models;
 
 namespace sistema_reparacion_telefonos.Controllers
 {
-    [Authorize(Roles = "Administrador,Tecnico")]
+    [Authorize(Roles = "Administrador")]
     public class ReportesController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -68,6 +68,15 @@ namespace sistema_reparacion_telefonos.Controllers
                     Math.Max(r.Precio - r.Pagado, 0m)),
                 ReparacionesPendientes = await _context.Reparaciones
                     .CountAsync(r => r.Estado != "Reparado"),
+                ClientesTotal = await _context.Clientes.CountAsync(),
+                DispositivosTotal = await _context.Dispositivos.CountAsync(),
+                ReparacionesTotal = await _context.Reparaciones.CountAsync(),
+                PagosTotal = await _context.Pagos.CountAsync(),
+                RecibosTotal = await _context.RecibosPago.CountAsync(),
+                RepuestosTotal = await _context.Repuestos.CountAsync(),
+                RepuestosStockBajo = await _context.Repuestos
+                    .CountAsync(r => r.CantidadDisponible <= r.StockMinimo),
+                ConsumosRegistrados = await _context.ReparacionesRepuestos.CountAsync(),
                 IngresosDiarios = pagos
                     .GroupBy(p => p.FechaPago.Date)
                     .OrderBy(g => g.Key)

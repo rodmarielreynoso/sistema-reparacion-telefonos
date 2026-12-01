@@ -52,7 +52,9 @@
                                            maxlength="30"
                                            placeholder="+1 809 555 0100"
                                            required />
-                                    <button type="submit" class="btn btn-sm btn-outline-primary">Guardar</button>
+                                    <button type="submit" class="table-action-icon table-action-primary" title="Guardar teléfono" aria-label="Guardar teléfono">
+                                        <i class="fas fa-check"></i>
+                                    </button>
                                 </form>
                             }
                             else if (!string.IsNullOrWhiteSpace(tecnico.PhoneNumber))
@@ -66,28 +68,37 @@
                         </td>
                         <td>@(asignaciones.TryGetValue(tecnico.Id, out var total) ? total : 0)</td>
                         <td>
+                            <div class="table-action-icons">
                             @if (puedeCrearTecnicos)
                             {
                                 <a asp-action="Editar"
                                    asp-route-id="@tecnico.Id"
-                                   class="btn btn-sm btn-outline-primary">
-                                    Editar
+                                   class="table-action-icon table-action-warning"
+                                   title="Editar"
+                                   aria-label="Editar">
+                                    <i class="fas fa-pen"></i>
                                 </a>
                                 <form asp-action="Eliminar"
                                       asp-route-id="@tecnico.Id"
                                       method="post"
                                       class="d-inline"
                                       onsubmit="return confirm('¿Eliminar esta cuenta de técnico? Se conservará el historial de reparaciones.');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                        Eliminar
+                                    <button type="submit" class="table-action-icon table-action-danger" title="Eliminar" aria-label="Eliminar">
+                                        <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
                             }
-                            <a asp-action="Historial"
-                               asp-route-id="@tecnico.Id"
-                               class="btn btn-sm btn-outline-primary">
-                                Ver historial
-                            </a>
+                            @if (puedeCrearTecnicos || usuarioActualId == tecnico.Id)
+                            {
+                                <a asp-action="Historial"
+                                   asp-route-id="@tecnico.Id"
+                                   class="table-action-icon table-action-primary"
+                                   title="Ver historial"
+                                   aria-label="Ver historial">
+                                    <i class="fas fa-clock-rotate-left"></i>
+                                </a>
+                            }
+                            </div>
                         </td>
                     </tr>
                 }

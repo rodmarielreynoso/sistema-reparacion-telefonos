@@ -41,6 +41,10 @@
             {
                 <div class="alert alert-success" role="status">@mensajeInventario</div>
             }
+            @if (TempData["MensajeEstado"] is string mensajeEstado)
+            {
+                <div class="alert alert-success" role="status">@mensajeEstado</div>
+            }
 
             <dl class="row">
                 <dt class="col-sm-4">Cliente</dt>
@@ -146,18 +150,32 @@
                 Volver a reparaciones
             </a>
 
-            <a asp-action="Edit"
-               asp-route-id="@Model.Id"
-               class="btn btn-warning">
-                Editar reparación
-            </a>
+            @if (User.IsInRole("Administrador"))
+            {
+                <a asp-action="Edit"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-warning">
+                    Editar reparación
+                </a>
+            }
+            else
+            {
+                <a asp-action="CambiarEstado"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-warning">
+                    Cambiar estado
+                </a>
+            }
 
-            <a asp-controller="Pagos"
-               asp-action="Historial"
-               asp-route-id="@Model.Id"
-               class="btn btn-outline-primary">
-                Historial de pagos
-            </a>
+            @if (User.IsInRole("Administrador"))
+            {
+                <a asp-controller="Pagos"
+                   asp-action="Historial"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-outline-primary">
+                    Historial de pagos
+                </a>
+            }
 
             @if (User.IsInRole("Tecnico") || User.IsInRole("Administrador"))
             {
@@ -169,7 +187,7 @@
                 </a>
             }
 
-            @if (User.IsInRole("Tecnico") && Model.SaldoPendiente > 0)
+            @if (User.IsInRole("Administrador") && Model.SaldoPendiente > 0)
             {
                 <a asp-controller="Pagos"
                    asp-action="Registrar"

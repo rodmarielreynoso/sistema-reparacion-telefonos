@@ -4,19 +4,24 @@
     ViewData["Title"] = "Reportes";
 }
 
-<div class="container mt-4">
-    <h1>Reportes administrativos</h1>
-    <p class="text-muted">Consulta ingresos, saldos y reparaciones.</p>
+<div class="management-page">
+    <div class="management-header">
+        <div>
+            <span class="management-eyebrow">CENTRO DE REPORTES</span>
+            <h2>Reportes administrativos</h2>
+            <p class="text-muted">Consulta todos los indicadores y movimientos del sistema.</p>
+        </div>
+    </div>
 
-    <form method="get" class="row g-3 align-items-end mb-4">
+    <form asp-controller="Reportes" asp-action="Index" method="get" class="row g-3 align-items-end mb-4">
         <div asp-validation-summary="All" class="text-danger"></div>
         <div class="col-sm-4 col-md-3">
             <label asp-for="Desde" class="form-label">Desde</label>
-            <input name="desde" type="date" value="@Model.Desde.ToString("yyyy-MM-dd")" class="form-control" />
+            <input asp-for="Desde" type="date" class="form-control" />
         </div>
         <div class="col-sm-4 col-md-3">
             <label asp-for="Hasta" class="form-label">Hasta</label>
-            <input name="hasta" type="date" value="@Model.Hasta.ToString("yyyy-MM-dd")" class="form-control" />
+            <input asp-for="Hasta" type="date" class="form-control" />
         </div>
         <div class="col-sm-4 col-md-3">
             <button type="submit" class="btn btn-primary">Filtrar</button>
@@ -26,6 +31,57 @@
                class="btn btn-outline-success">Exportar pagos CSV</a>
         </div>
     </form>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Clientes</div>
+                <strong class="fs-4">@Model.ClientesTotal</strong>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Dispositivos</div>
+                <strong class="fs-4">@Model.DispositivosTotal</strong>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Reparaciones</div>
+                <strong class="fs-4">@Model.ReparacionesTotal</strong>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Pagos registrados</div>
+                <strong class="fs-4">@Model.PagosTotal</strong>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Recibos emitidos</div>
+                <strong class="fs-4">@Model.RecibosTotal</strong>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Repuestos</div>
+                <strong class="fs-4">@Model.RepuestosTotal</strong>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Stock bajo</div>
+                <strong class="fs-4">@Model.RepuestosStockBajo</strong>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted">Consumos registrados</div>
+                <strong class="fs-4">@Model.ConsumosRegistrados</strong>
+            </div></div>
+        </div>
+    </div>
 
     <div class="row g-3 mb-4">
         <div class="col-md-4">

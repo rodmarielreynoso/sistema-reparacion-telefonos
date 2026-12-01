@@ -12,6 +12,14 @@ namespace sistema_reparacion_telefonos.Controllers
     [Authorize(Roles = "Administrador,Tecnico")]
     public class ReparacionesController : Controller
     {
+        private static readonly HashSet<string> EstadosPermitidos =
+            new(StringComparer.Ordinal)
+            {
+                "Recibido",
+                "En reparación",
+                "Reparado"
+            };
+
         private readonly ApplicationDbContext _context;
         private readonly UserManager<IdentityUser> _userManager;
 
@@ -26,8 +34,9 @@ namespace sistema_reparacion_telefonos.Controllers
         // GET: Reparaciones
         public async Task<IActionResult> Index()
         {
+            var esAdministrador = User.IsInRole("Administrador");
             var userId = _userManager.GetUserId(User);
-            if (!User.IsInRole("Administrador") &&
+            if (!esAdministrador &&
                 string.IsNullOrWhiteSpace(userId))
             {
                 return Challenge();
@@ -249,6 +258,7 @@ namespace sistema_reparacion_telefonos.Controllers
         }
 
         // GET: Reparaciones/Edit/5
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -284,6 +294,7 @@ namespace sistema_reparacion_telefonos.Controllers
         }
 
         // POST: Reparaciones/Edit/5
+        [Authorize(Roles = "Administrador")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
@@ -429,6 +440,107 @@ namespace sistema_reparacion_telefonos.Controllers
             await CargarTecnicos();
 
             return View(reparacion);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CambiarEstado(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var esAdministrador = User.IsInRole("Administrador");
+            var userId = _userManager.GetUserId(User);
+            if (!esAdministrador &&
+                string.IsNullOrWhiteSpace(userId))
+            {
+                return Challenge();
+            }
+
+            var reparacion = await _context.Reparaciones
+                .AsNoTracking()
+                .FirstOrDefaultAsync(r =>
+                    r.Id == id &&
+                    (esAdministrador ||
+                        (r.TecnicoResponsableId == userId &&
+                            r.Dispositivo != null &&
+                            r.Dispositivo.Cliente != null &&
+                            r.Dispositivo.Cliente.TecnicoResponsableId == userId)));
+
+            if (reparacion == null)
+            {
+                return NotFound();
+            }
+
+            return View(new EstadoReparacionViewModel
+            {
+                Id = reparacion.Id,
+                Estado = reparacion.Estado
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CambiarEstado(
+            int id,
+            EstadoReparacionViewModel model)
+        {
+            if (id != model.Id)
+            {
+                return NotFound();
+            }
+
+            var esAdministrador = User.IsInRole("Administrador");
+            var userId = _userManager.GetUserId(User);
+            if (!esAdministrador &&
+                string.IsNullOrWhiteSpace(userId))
+            {
+                return Challenge();
+            }
+
+            var reparacion = await _context.Reparaciones
+                .FirstOrDefaultAsync(r =>
+                    r.Id == id &&
+                    (esAdministrador ||
+                        (r.TecnicoResponsableId == userId &&
+                            r.Dispositivo != null &&
+                            r.Dispositivo.Cliente != null &&
+                            r.Dispositivo.Cliente.TecnicoResponsableId == userId)));
+
+            if (reparacion == null)
+            {
+                return NotFound();
+            }
+
+            if (string.IsNullOrWhiteSpace(model.Estado) ||
+                !EstadosPermitidos.Contains(model.Estado))
+            {
+                ModelState.AddModelError(
+                    nameof(model.Estado),
+                    "Selecciona un estado válido.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            if (reparacion.Estado != model.Estado)
+            {
+                _context.HistorialReparaciones.Add(new HistorialReparacion
+                {
+                    ReparacionId = reparacion.Id,
+                    Estado = model.Estado,
+                    Nota = $"Estado cambiado de {reparacion.Estado} a {model.Estado}.",
+                    TecnicoUserId = userId
+                });
+                reparacion.Estado = model.Estado;
+                await _context.SaveChangesAsync();
+            }
+
+            TempData["MensajeEstado"] = "El estado se actualizó correctamente.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
         // GET: Reparaciones/Details/5

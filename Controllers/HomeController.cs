@@ -25,6 +25,16 @@ public class HomeController : Controller
     {
         if (!User.IsInRole("Administrador") && !User.IsInRole("Tecnico"))
         {
+            var userId = _userManager.GetUserId(User);
+            if (!string.IsNullOrWhiteSpace(userId))
+            {
+                var cliente = await _context.Clientes
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.IdentityUserId == userId);
+
+                ViewBag.NombreCliente = cliente?.Nombre?.Trim();
+            }
+
             return View();
         }
 

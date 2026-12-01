@@ -53,7 +53,14 @@
                                 <td>
                                     <div class="management-actions">
                                         <a asp-action="Details" asp-route-id="@reparacion.Id" title="Ver detalles"><i class="fas fa-eye"></i></a>
-                                        <a asp-action="Edit" asp-route-id="@reparacion.Id" title="Editar"><i class="fas fa-pen"></i></a>
+                                        @if (User.IsInRole("Administrador"))
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@reparacion.Id" title="Editar"><i class="fas fa-pen"></i></a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-action="CambiarEstado" asp-route-id="@reparacion.Id" title="Cambiar estado"><i class="fas fa-arrows-rotate"></i></a>
+                                        }
                                     </div>
                                 </td>
                             </tr>

@@ -10,16 +10,16 @@
     <p class="text-muted">Reparación @Model.CodigoSeguimiento</p>
 
     <div class="alert alert-warning">
-        Esta solicitud no realiza un cargo automático. Paga mediante el método acordado con el negocio
-        y añade una referencia si la tienes. El técnico verificará el pago antes de registrarlo y emitir
-        el recibo. No escribas números completos de tarjeta ni códigos de seguridad.
+        Selecciona cómo realizarás el pago. El efectivo se entrega en el negocio y las tarjetas de
+        crédito o débito se procesan en la terminal AZUL. El personal confirmará el pago antes de
+        emitir el recibo. Esta página no cobra en línea: nunca escribas ni adjuntes datos de tarjeta.
     </div>
 
     <div class="alert alert-info">
         Saldo disponible para solicitar: <strong>@Model.CodigoMoneda @Model.SaldoDisponible.ToString("N2")</strong>
     </div>
 
-    <form asp-action="Solicitar" method="post" class="card">
+    <form asp-action="Solicitar" method="post" enctype="multipart/form-data" class="card">
         <div class="card-body">
             <input asp-for="ReparacionId" type="hidden" />
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
@@ -31,25 +31,97 @@
             </div>
 
             <div class="mb-3">
-                <label asp-for="FormaPagoId" class="form-label">Forma de pago utilizada</label>
+                <label asp-for="FormaPagoId" class="form-label">Forma de pago</label>
                 <select asp-for="FormaPagoId" class="form-select">
                     <option value="0">Selecciona una forma de pago</option>
                     @foreach (var formaPago in formasPago)
                     {
-                        <option value="@formaPago.Id">@formaPago.Nombre</option>
+                        var tipoFormaPago = formaPago.Nombre.Contains(
+                            "transferencia",
+                            StringComparison.OrdinalIgnoreCase)
+                            ? "transferencia"
+                            : formaPago.Nombre.Contains(
+                                "tarjeta",
+                                StringComparison.OrdinalIgnoreCase)
+                                ? "tarjeta"
+                                : formaPago.Nombre.Equals(
+                                    "Efectivo",
+                                    StringComparison.OrdinalIgnoreCase)
+                                    ? "efectivo"
+                                    : "otro";
+                        <option value="@formaPago.Id" data-tipo="@tipoFormaPago">
+                            @formaPago.Nombre
+                        </option>
                     }
                 </select>
                 <span asp-validation-for="FormaPagoId" class="text-danger"></span>
             </div>
 
+            <div id="instrucciones-forma-pago"
+                 class="alert alert-secondary"
+                 role="status"
+                 aria-live="polite"
+                 hidden></div>
+
             <div class="mb-3">
-                <label asp-for="Referencia" class="form-label">Referencia o comprobante (opcional)</label>
+                <label asp-for="Referencia"
+                       id="etiqueta-referencia"
+                       class="form-label">Referencia o autorización (opcional)</label>
                 <input asp-for="Referencia" class="form-control" maxlength="100" />
                 <span asp-validation-for="Referencia" class="text-danger"></span>
             </div>
 
-            <button type="submit" class="btn btn-primary">Enviar solicitud</button>
+            <div class="mb-3" id="comprobante-transferencia" hidden>
+                <label asp-for="Comprobante" class="form-label">Comprobante de transferencia</label>
+                <input asp-for="Comprobante"
+                       type="file"
+                       class="form-control"
+                       accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" />
+                <div class="form-text">PDF, PNG o JPG; máximo 5 MB.</div>
+                <span asp-validation-for="Comprobante" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Solicitar confirmación de pago</button>
             <a asp-controller="MiPanel" asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
         </div>
     </form>
 </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const formaPago = document.getElementById("FormaPagoId");
+            const comprobante = document.getElementById("comprobante-transferencia");
+            const entrada = document.getElementById("Comprobante");
+            const instrucciones = document.getElementById("instrucciones-forma-pago");
+            const etiquetaReferencia = document.getElementById("etiqueta-referencia");
+
+            function actualizarComprobante() {
+                const tipo = formaPago.selectedOptions[0]?.dataset.tipo;
+                const esTransferencia = tipo === "transferencia";
+                comprobante.hidden = !esTransferencia;
+                entrada.required = esTransferencia;
+                if (!esTransferencia) {
+                    entrada.value = "";
+                }
+
+                const textos = {
+                    efectivo: "Entrega el efectivo en el negocio. La solicitud quedará pendiente hasta que el personal confirme el pago.",
+                    tarjeta: "Paga con tarjeta de crédito o débito en la terminal AZUL del negocio. La aplicación no solicita ni almacena datos de tarjeta.",
+                    transferencia: "Adjunta el comprobante de la transferencia para que el personal pueda verificarla.",
+                    otro: "El personal del negocio debe confirmar el pago antes de emitir el recibo."
+                };
+                instrucciones.textContent = textos[tipo] ?? "";
+                instrucciones.hidden = !tipo;
+                etiquetaReferencia.textContent = tipo === "tarjeta"
+                    ? "Código de autorización AZUL (opcional)"
+                    : tipo === "transferencia"
+                        ? "Referencia bancaria (opcional)"
+                        : "Referencia (opcional)";
+            }
+
+            formaPago.addEventListener("change", actualizarComprobante);
+            actualizarComprobante();
+        })();
+    </script>
+}

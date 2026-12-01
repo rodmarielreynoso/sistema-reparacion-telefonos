@@ -62,6 +62,8 @@ visible para el administrador en el panel y en Inventario.
 Los clientes vinculados a una cuenta pueden actualizar su nombre, teléfono,
 dirección y foto desde Mi panel. Las fotos aceptadas son PNG, JPG o WebP de
 hasta 2 MB.
+Si el correo de registro coincide con un cliente existente, se requiere confirmar
+la dirección por correo antes de vincular la cuenta y mostrar su historial.
 
 El administrador registra repuestos y entradas de stock desde Inventario. Al
 reportar una pieza usada desde los detalles de una reparación, el sistema
@@ -74,6 +76,18 @@ Al iniciar, se precarga un catálogo de piezas comunes con existencia inicial en
 cero. El administrador puede editar cada ficha y registrar las entradas reales
 de stock para mantener las cantidades alineadas con el inventario físico.
 Para aplicar los cambios de base de datos, ejecuta `dotnet ef database update`.
+
+## Métodos de pago
+
+El sistema ofrece efectivo, tarjeta de crédito o débito y transferencia bancaria.
+Los pagos en efectivo se entregan en el negocio y los pagos con tarjeta se
+procesan en una terminal AZUL; después, el personal confirma el pago en el
+sistema. La aplicación no procesa cargos en línea ni solicita o almacena
+números de tarjeta o códigos de seguridad. Para transferencias se requiere un
+comprobante PDF, PNG o JPG de hasta 5 MB. Los archivos se guardan en
+`App_Data/ComprobantesTransferencia`, fuera de `wwwroot`, y solo el administrador
+puede consultarlos. Incluye esa carpeta en las copias de seguridad junto con la
+base de datos.
 
 ## Inicio de sesión externo y recuperación de contraseña
 

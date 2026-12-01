@@ -20,40 +20,57 @@ namespace sistema_reparacion_telefonos.Controllers
             return View();
         }
 
-        // Buscar una reparación mediante su código
+        // Buscar una reparación por código de seguimiento o teléfono.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Index(
-            string codigoSeguimiento,
-            string telefono)
+            string criterioBusqueda)
         {
-            if (string.IsNullOrWhiteSpace(codigoSeguimiento) ||
-                string.IsNullOrWhiteSpace(telefono))
+            if (string.IsNullOrWhiteSpace(criterioBusqueda))
             {
-                ViewBag.Mensaje =
-                    "Debes introducir el código de seguimiento y el teléfono registrado.";
-
+                ViewBag.Mensaje = "Introduce tu código de seguimiento o teléfono.";
                 return View();
             }
 
-            codigoSeguimiento = codigoSeguimiento.Trim();
-            telefono = telefono.Trim();
+            criterioBusqueda = criterioBusqueda.Trim();
 
-            var reparacion = await _context.Reparaciones
+            var consultaReparaciones = _context.Reparaciones
                 .AsNoTracking()
                 .Include(r => r.Dispositivo)
-                .ThenInclude(d => d!.Cliente)
-                .FirstOrDefaultAsync(r =>
-                    r.CodigoSeguimiento == codigoSeguimiento &&
-                    r.Dispositivo != null &&
-                    r.Dispositivo.Cliente != null &&
-                    r.Dispositivo.Cliente.Telefono == telefono);
+                    .ThenInclude(d => d!.Cliente);
+
+            var reparacion = await consultaReparaciones.FirstOrDefaultAsync(r =>
+                r.CodigoSeguimiento == criterioBusqueda);
+
+            if (reparacion == null)
+            {
+                var telefono = string.Concat(
+                    criterioBusqueda.Where(caracter =>
+                        caracter >= '0' && caracter <= '9'));
+
+                if (telefono.Length > 0)
+                {
+                    reparacion = await consultaReparaciones
+                        .Where(r =>
+                            r.Dispositivo != null &&
+                            r.Dispositivo.Cliente != null &&
+                            r.Dispositivo.Cliente.Telefono
+                                .Replace(" ", "")
+                                .Replace("-", "")
+                                .Replace("(", "")
+                                .Replace(")", "")
+                                .Replace("+", "")
+                                .Replace(".", "") == telefono)
+                        .OrderByDescending(r => r.FechaIngreso)
+                        .FirstOrDefaultAsync();
+                }
+            }
 
             if (reparacion == null)
             {
                 ViewBag.Mensaje =
-                    "No se encontró una reparación con esos datos. Verifica el código y el teléfono.";
-
+                    "No se encontró una reparación con ese código o teléfono. Verifica los datos e inténtalo de nuevo.";
+                ViewBag.CriterioBusqueda = criterioBusqueda;
                 return View();
             }
 

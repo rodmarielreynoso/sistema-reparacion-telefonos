@@ -21,7 +21,8 @@
         <div class="col-md-6 col-lg-5">
             <form asp-action="Registrar"
                   asp-route-id="@reparacion.Id"
-                  method="post">
+                  method="post"
+                  enctype="multipart/form-data">
                 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
                 <div class="mb-3">
@@ -41,10 +42,30 @@
                         <option value="0">Selecciona una forma de pago</option>
                         @foreach (var formaPago in formasPago)
                         {
-                            <option value="@formaPago.Id">@formaPago.Nombre</option>
+                            var esTransferencia = formaPago.Nombre.Contains(
+                                "transferencia",
+                                StringComparison.OrdinalIgnoreCase);
+                            <option value="@formaPago.Id"
+                                    data-requiere-comprobante="@(esTransferencia ? "true" : "false")">
+                                @formaPago.Nombre
+                            </option>
                         }
                     </select>
                     <span asp-validation-for="FormaPagoId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3" id="comprobante-transferencia" hidden>
+                    <label asp-for="Comprobante" class="form-label">Comprobante de transferencia</label>
+                    <input asp-for="Comprobante"
+                           type="file"
+                           class="form-control"
+                           accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" />
+                    <div class="form-text">PDF, PNG o JPG; máximo 5 MB.</div>
+                    <span asp-validation-for="Comprobante" class="text-danger"></span>
+                </div>
+
+                <div class="alert alert-info">
+                    Puedes registrar pagos en efectivo o tarjeta de crédito/débito. Los pagos con tarjeta se procesan en la terminal AZUL del negocio; no ingreses ni almacenes datos de tarjeta aquí.
                 </div>
 
                 <button type="submit" class="btn btn-success">Guardar pago</button>
@@ -56,4 +77,27 @@
             </form>
         </div>
     </div>
+
+    @section Scripts {
+        <script>
+            (() => {
+                const formaPago = document.getElementById("FormaPagoId");
+                const comprobante = document.getElementById("comprobante-transferencia");
+                const entrada = document.getElementById("Comprobante");
+
+                function actualizarComprobante() {
+                    const esTransferencia = formaPago.selectedOptions[0]
+                        ?.dataset.requiereComprobante === "true";
+                    comprobante.hidden = !esTransferencia;
+                    entrada.required = esTransferencia;
+                    if (!esTransferencia) {
+                        entrada.value = "";
+                    }
+                }
+
+                formaPago.addEventListener("change", actualizarComprobante);
+                actualizarComprobante();
+            })();
+        </script>
+    }
 </div>

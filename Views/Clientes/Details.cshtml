@@ -21,7 +21,10 @@
             <dd class="col-sm-9">@(Model.Cliente.TecnicoResponsable?.Email ?? "Sin asignar")</dd>
         }
     </dl>
-    <a asp-action="Edit" asp-route-id="@Model.Cliente.Id" class="btn btn-warning">Editar</a>
+    @if (User.IsInRole("Administrador"))
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Cliente.Id" class="btn btn-warning">Editar</a>
+    }
     <a asp-action="Index" class="btn btn-secondary">Volver a clientes</a>
 
     <section class="mt-4">
